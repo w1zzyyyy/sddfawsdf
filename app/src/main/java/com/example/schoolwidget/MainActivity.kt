@@ -1,0 +1,886 @@
+package com.example.schoolwidget
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.animation.DecelerateInterpolator
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.TextView
+import android.widget.Toast
+import java.time.DayOfWeek
+import java.time.LocalDate
+
+class MainActivity : Activity() {
+
+    private var selectedTab = 0
+
+    private val prefs by lazy {
+        getSharedPreferences("school_theme", MODE_PRIVATE)
+    }
+
+    private var backgroundColor = Color.rgb(23, 28, 37)
+    private var cardColor = Color.rgb(37, 46, 59)
+    private var accentColor = Color.rgb(174, 187, 208)
+    private var brightness = 100
+
+    private val mutedColor = Color.rgb(181, 192, 208)
+
+    private lateinit var root: LinearLayout
+    private lateinit var page: LinearLayout
+    private lateinit var navigation: LinearLayout
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        loadTheme()
+        render()
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun loadTheme() {
+        backgroundColor = prefs.getInt(
+            "background",
+            Color.rgb(23, 28, 37)
+        )
+
+        cardColor = prefs.getInt(
+            "cards",
+            Color.rgb(37, 46, 59)
+        )
+
+        accentColor = prefs.getInt(
+            "accent",
+            Color.rgb(174, 187, 208)
+        )
+
+        brightness = prefs.getInt("brightness", 100)
+    }
+
+    private fun saveTheme() {
+        prefs.edit()
+            .putInt("background", backgroundColor)
+            .putInt("cards", cardColor)
+            .putInt("accent", accentColor)
+            .putInt("brightness", brightness)
+            .apply()
+
+        ScheduleWidgetProvider.refresh(this)
+    }
+
+    private fun adjustedColor(color: Int): Int {
+        val factor = brightness.coerceIn(35, 100) / 100f
+
+        return Color.rgb(
+            (Color.red(color) * factor).toInt(),
+            (Color.green(color) * factor).toInt(),
+            (Color.blue(color) * factor).toInt()
+        )
+    }
+
+    private fun contrastColor(color: Int): Int {
+        val luminance =
+            (Color.red(color) * 299 +
+             Color.green(color) * 587 +
+             Color.blue(color) * 114) / 1000
+
+        return if (luminance > 145) {
+            Color.rgb(20, 25, 32)
+        } else {
+            Color.rgb(235, 239, 245)
+        }
+    }
+
+    private fun bg() = adjustedColor(backgroundColor)
+    private fun card() = adjustedColor(cardColor)
+    private fun accent() = adjustedColor(accentColor)
+
+    private fun text(
+        value: String,
+        size: Float,
+        color: Int,
+        bold: Boolean = false
+    ): TextView {
+        return TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+        }
+    }
+
+    private fun rounded(color: Int, radius: Int = 20): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+        }
+    }
+
+    private fun makeButton(
+        title: String,
+        color: Int = card(),
+        textColor: Int = contrastColor(color),
+        action: () -> Unit
+    ): TextView {
+        return text(title, 14f, textColor, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(13), dp(13), dp(13), dp(13))
+            background = rounded(color, 18)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+        }
+    }
+
+    private fun addSpace(parent: LinearLayout, height: Int) {
+        parent.addView(
+            View(this),
+            LinearLayout.LayoutParams(1, dp(height))
+        )
+    }
+
+    private fun addCard(
+        parent: LinearLayout,
+        child: View,
+        bottom: Int = 8
+    ) {
+        val lp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        lp.bottomMargin = dp(bottom)
+        parent.addView(child, lp)
+    }
+
+    private fun render() {
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(bg())
+        }
+
+        page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(17), dp(17), dp(17), dp(10))
+        }
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(page)
+        }
+
+        root.addView(
+            scroll,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        )
+
+        navigation = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+            setBackgroundColor(card())
+        }
+
+        root.addView(
+            navigation,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(76)
+            )
+        )
+
+        setContentView(root)
+
+        when (selectedTab) {
+            0 -> showHome()
+            1 -> showSchedule()
+            2 -> showAppearance()
+        }
+
+        renderNavigation()
+    }
+
+    private fun renderNavigation() {
+        navigation.removeAllViews()
+
+        val icons = listOf("⌂", "▦", "◉")
+        val names = listOf("Главная", "Расписание", "Оформление")
+
+        names.forEachIndexed { index, name ->
+            val selected = selectedTab == index
+
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                setPadding(dp(3), dp(3), dp(3), dp(3))
+                setOnClickListener {
+                    selectedTab = index
+                    render()
+                }
+            }
+
+            item.addView(
+                text(
+                    icons[index],
+                    29f,
+                    if (selected) accent() else mutedColor,
+                    true
+                ).apply {
+                    gravity = Gravity.CENTER
+                }
+            )
+
+            item.addView(
+                text(
+                    name,
+                    11f,
+                    if (selected) accent() else mutedColor,
+                    selected
+                ).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(2), 0, 0)
+                }
+            )
+
+            navigation.addView(
+                item,
+                LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    1f
+                )
+            )
+        }
+    }
+
+    // ГЛАВНАЯ
+
+    private fun showHome() {
+        val reveals = mutableListOf<View>()
+
+        fun stage(view: View): View {
+            view.alpha = 0f
+            view.translationY = -dp(34).toFloat()
+            reveals.add(view)
+            return view
+        }
+
+        page.addView(
+            stage(text("School Widget", 28f, contrastColor(bg()), true))
+        )
+
+        page.addView(
+            stage(
+                text(
+                    "Твоё расписание всегда под рукой.",
+                    14f,
+                    mutedColor
+                ).apply {
+                    setPadding(0, dp(7), 0, dp(22))
+                }
+            )
+        )
+
+        val today = LocalDate.now()
+        val lessons = ScheduleData.getWeek(this)[today.dayOfWeek].orEmpty()
+
+        val todayCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            background = rounded(card(), 20)
+            alpha = 0f
+        }
+
+        todayCard.addView(stage(text("СЕГОДНЯ", 12f, accent(), true)))
+
+        todayCard.addView(
+            stage(
+                text(
+                    dayName(today.dayOfWeek),
+                    21f,
+                    contrastColor(card()),
+                    true
+                ).apply {
+                    setPadding(0, dp(5), 0, dp(5))
+                }
+            )
+        )
+
+        todayCard.addView(
+            stage(text("Уроков: ${lessons.size}", 14f, mutedColor))
+        )
+
+        addCard(page, todayCard, 18)
+
+        val cardDelay = 2 * 200L
+        todayCard.post {
+            todayCard.animate()
+                .alpha(1f)
+                .setStartDelay(cardDelay)
+                .setDuration(520)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
+        }
+
+        addCard(
+            page,
+            stage(
+                makeButton(
+                    "＋ ДОБАВИТЬ ВИДЖЕТ НА ЭКРАН",
+                    accent(),
+                    contrastColor(accent())
+                ) {
+                    addWidgetToHomeScreen()
+                }
+            ),
+            12
+        )
+
+        addCard(
+            page,
+            stage(
+                makeButton("Продолжить →") {
+                    selectedTab = 1
+                    render()
+                }
+            ),
+            12
+        )
+
+        addSpace(page, 18)
+
+        page.addView(
+            stage(
+                text(
+                    "Настрой расписание и оформление под себя.",
+                    14f,
+                    mutedColor
+                )
+            )
+        )
+
+        page.addView(
+            stage(
+                text(
+                    "создано by danL1ch",
+                    12f,
+                    mutedColor
+                ).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(30), 0, dp(15))
+                }
+            )
+        )
+
+        page.post {
+            reveals.forEachIndexed { index, view ->
+                view.animate()
+                    .translationY(0f)
+                    .alpha(1f)
+                    .setStartDelay(200L * index)
+                    .setDuration(920)
+                    .setInterpolator(DecelerateInterpolator())
+                    .start()
+            }
+        }
+    }
+
+    // РАСПИСАНИЕ
+
+    private fun showSchedule() {
+        page.addView(
+            text("Моё расписание", 25f, contrastColor(bg()), true)
+        )
+
+        page.addView(
+            text(
+                "Нажми на урок, чтобы изменить предмет или кабинет.",
+                13f,
+                mutedColor
+            ).apply {
+                setPadding(0, dp(6), 0, dp(15))
+            }
+        )
+
+        addCard(
+            page,
+            makeButton("Заполнить недельную таблицу") {
+                showWeekEditor()
+            },
+            16
+        )
+
+        val currentWeek = ScheduleData.getWeek(this)
+
+        ScheduleData.orderedDays.forEach { day ->
+            val lessons = currentWeek[day].orEmpty()
+
+            page.addView(
+                text(
+                    dayName(day).uppercase(),
+                    15f,
+                    accent(),
+                    true
+                ).apply {
+                    setPadding(0, dp(12), 0, dp(8))
+                }
+            )
+
+            addCard(
+                page,
+                makeButton("Количество уроков: ${lessons.size} ✎") {
+                    chooseLessonCount(day, lessons.size)
+                },
+                8
+            )
+
+            lessons.forEachIndexed { index, lesson ->
+                val cardView = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(13), dp(11), dp(13), dp(11))
+                    background = rounded(card())
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        editLesson(day, index, lesson)
+                    }
+                }
+
+                val subject = if (lesson.subject.isBlank()) {
+                    "Пустой урок"
+                } else {
+                    "${lesson.emoji} ${lesson.subject}"
+                }
+
+                cardView.addView(
+                    text(
+                        "${index + 1}. $subject",
+                        15f,
+                        contrastColor(card()),
+                        true
+                    )
+                )
+
+                cardView.addView(
+                    text(
+                        "${lesson.timeLabel} · Кабинет: ${lesson.room}",
+                        12f,
+                        mutedColor
+                    ).apply {
+                        setPadding(0, dp(5), 0, 0)
+                    }
+                )
+
+                addCard(page, cardView, 7)
+            }
+        }
+
+        addSpace(page, 15)
+
+        addCard(
+            page,
+            makeButton("＋ Добавить виджет") {
+                addWidgetToHomeScreen()
+            }
+        )
+    }
+
+    private fun showWeekEditor() {
+        val days = ScheduleData.orderedDays
+        var position = 0
+
+        fun openDay() {
+            if (position >= days.size) {
+                ScheduleWidgetProvider.refresh(this)
+                Toast.makeText(
+                    this,
+                    "Недельное расписание сохранено",
+                    Toast.LENGTH_SHORT
+                ).show()
+                selectedTab = 1
+                render()
+                return
+            }
+
+            val day = days[position]
+            val current = ScheduleData.getWeek(this)[day].orEmpty()
+
+            val input = EditText(this).apply {
+                hint = "Количество уроков (1–7)"
+                inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                setText(current.size.toString())
+            }
+
+            AlertDialog.Builder(this)
+                .setTitle(dayName(day))
+                .setMessage("Сколько уроков будет в этот день?")
+                .setView(input)
+                .setPositiveButton("Далее") { _, _ ->
+                    val count = input.text.toString()
+                        .toIntOrNull()
+                        ?.coerceIn(1, 7) ?: current.size.coerceAtLeast(1)
+
+                    ScheduleData.setLessonCount(this, day, count)
+                    position++
+                    openDay()
+                }
+                .setNegativeButton("Пропустить") { _, _ ->
+                    position++
+                    openDay()
+                }
+                .setNeutralButton("Отмена", null)
+                .show()
+        }
+
+        openDay()
+    }
+
+    private fun chooseLessonCount(day: DayOfWeek, current: Int) {
+        val options = (1..7).map { "$it уроков" }.toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("Количество уроков · ${dayName(day)}")
+            .setSingleChoiceItems(options, current - 1) { dialog, which ->
+                ScheduleData.setLessonCount(this, day, which + 1)
+                dialog.dismiss()
+                ScheduleWidgetProvider.refresh(this)
+                render()
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun editLesson(
+        day: DayOfWeek,
+        index: Int,
+        lesson: Lesson
+    ) {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(5), dp(20), 0)
+        }
+
+        val subjectInput = EditText(this).apply {
+            hint = "Название предмета"
+            setText(lesson.subject)
+            setSingleLine()
+        }
+
+        val roomInput = EditText(this).apply {
+            hint = "Кабинет"
+            setText(if (lesson.room == "—") "" else lesson.room)
+            setSingleLine()
+        }
+
+        val emojiInput = EditText(this).apply {
+            hint = "Эмодзи (например 📚)"
+            setText(lesson.emoji)
+            setSingleLine()
+        }
+
+        layout.addView(subjectInput)
+        layout.addView(roomInput)
+        layout.addView(emojiInput)
+
+        AlertDialog.Builder(this)
+            .setTitle("${index + 1}-й урок · ${dayName(day)}")
+            .setView(layout)
+            .setPositiveButton("Сохранить") { _, _ ->
+                ScheduleData.saveLesson(
+                    this,
+                    day,
+                    index,
+                    subjectInput.text.toString(),
+                    roomInput.text.toString(),
+                    emojiInput.text.toString()
+                )
+
+                ScheduleWidgetProvider.refresh(this)
+                render()
+            }
+            .setNeutralButton("Очистить") { _, _ ->
+                ScheduleData.saveLesson(
+                    this,
+                    day,
+                    index,
+                    "",
+                    "",
+                    "📚"
+                )
+
+                ScheduleWidgetProvider.refresh(this)
+                render()
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    // ОФОРМЛЕНИЕ
+
+    private fun showAppearance() {
+        page.addView(
+            text("Оформление", 25f, contrastColor(bg()), true)
+        )
+
+        page.addView(
+            text(
+                "Выбери готовую тему или настрой цвета самостоятельно.",
+                13f,
+                mutedColor
+            ).apply {
+                setPadding(0, dp(6), 0, dp(18))
+            }
+        )
+
+        page.addView(text("ГОТОВЫЕ ТЕМЫ", 13f, accent(), true))
+        addSpace(page, 9)
+
+        val presets = listOf(
+            Triple("Графит", Color.rgb(23, 28, 37), Color.rgb(37, 46, 59)),
+            Triple("Лес", Color.rgb(35, 43, 31), Color.rgb(65, 77, 52)),
+            Triple("Океан", Color.rgb(18, 35, 49), Color.rgb(34, 61, 78)),
+            Triple("Светлая", Color.rgb(230, 234, 239), Color.rgb(250, 250, 250)),
+            Triple("Бордовая", Color.rgb(48, 25, 34), Color.rgb(76, 43, 54))
+        )
+
+        presets.forEach { preset ->
+            addCard(
+                page,
+                makeButton(
+                    preset.first,
+                    preset.third,
+                    contrastColor(preset.third)
+                ) {
+                    backgroundColor = preset.second
+                    cardColor = preset.third
+                    accentColor = when (preset.first) {
+                        "Лес" -> Color.rgb(197, 212, 168)
+                        "Океан" -> Color.rgb(142, 200, 230)
+                        "Светлая" -> Color.rgb(75, 96, 130)
+                        "Бордовая" -> Color.rgb(231, 179, 196)
+                        else -> Color.rgb(174, 187, 208)
+                    }
+                    brightness = 100
+                    saveTheme()
+                    render()
+                }
+            )
+        }
+
+        addSpace(page, 15)
+        page.addView(text("РУЧНАЯ НАСТРОЙКА", 13f, accent(), true))
+        addSpace(page, 8)
+
+        addColorSlider("Фон", backgroundColor) {
+            backgroundColor = it
+            saveTheme()
+            render()
+        }
+
+        addColorSlider("Карточки", cardColor) {
+            cardColor = it
+            saveTheme()
+            render()
+        }
+
+        addColorSlider("Акцент", accentColor) {
+            accentColor = it
+            saveTheme()
+            render()
+        }
+
+        val brightnessLabel = text(
+            "Яркость: $brightness%",
+            14f,
+            contrastColor(bg()),
+            true
+        ).apply {
+            setPadding(0, dp(14), 0, dp(5))
+        }
+
+        page.addView(brightnessLabel)
+
+        val brightnessBar = SeekBar(this).apply {
+            max = 65
+            progress = brightness - 35
+
+            setOnSeekBarChangeListener(
+                object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(
+                        seekBar: SeekBar?,
+                        progress: Int,
+                        fromUser: Boolean
+                    ) {
+                        brightness = progress + 35
+                        brightnessLabel.text = "Яркость: $brightness%"
+                    }
+
+                    override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+
+                    override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                        saveTheme()
+                        render()
+                    }
+                }
+            )
+        }
+
+        page.addView(brightnessBar)
+
+        addSpace(page, 10)
+
+        addCard(
+            page,
+            makeButton("Сбросить оформление") {
+                backgroundColor = Color.rgb(23, 28, 37)
+                cardColor = Color.rgb(37, 46, 59)
+                accentColor = Color.rgb(174, 187, 208)
+                brightness = 100
+                saveTheme()
+                render()
+            }
+        )
+    }
+
+    private fun addColorSlider(
+        title: String,
+        initialColor: Int,
+        onChanged: (Int) -> Unit
+    ) {
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(8), 0, dp(8))
+        }
+
+        val hsv = FloatArray(3)
+        Color.colorToHSV(initialColor, hsv)
+
+        val titleView = text(
+            "$title · #${Integer.toHexString(initialColor).uppercase()}",
+            14f,
+            contrastColor(bg()),
+            true
+        )
+
+        container.addView(titleView)
+
+        val labels = listOf("Оттенок", "Насыщенность", "Светлота")
+
+        labels.forEachIndexed { index, label ->
+            container.addView(
+                text(label, 12f, mutedColor).apply {
+                    setPadding(0, dp(5), 0, 0)
+                }
+            )
+
+            val seek = SeekBar(this).apply {
+                max = if (index == 0) 360 else 100
+                progress = when (index) {
+                    0 -> hsv[0].toInt()
+                    1 -> (hsv[1] * 100).toInt()
+                    else -> (hsv[2] * 100).toInt()
+                }
+
+                setOnSeekBarChangeListener(
+                    object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(
+                            seekBar: SeekBar?,
+                            progress: Int,
+                            fromUser: Boolean
+                        ) {
+                            if (!fromUser) return
+
+                            hsv[index] = if (index == 0) {
+                                progress.toFloat()
+                            } else {
+                                progress / 100f
+                            }
+
+                            val color = Color.HSVToColor(hsv)
+                            titleView.text =
+                                "$title · #${Integer.toHexString(color).uppercase()}"
+                        }
+
+                        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+
+                        override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                            onChanged(Color.HSVToColor(hsv))
+                        }
+                    }
+                )
+            }
+
+            container.addView(seek)
+        }
+
+        addCard(page, container, 5)
+    }
+
+    private fun addWidgetToHomeScreen() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            Toast.makeText(
+                this,
+                "Требуется Android 8.0 или новее",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val manager = AppWidgetManager.getInstance(this)
+
+        if (!manager.isRequestPinAppWidgetSupported) {
+            Toast.makeText(
+                this,
+                "Рабочий стол не поддерживает добавление виджета",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val provider = ComponentName(
+            this,
+            ScheduleWidgetProvider::class.java
+        )
+
+        val requested = manager.requestPinAppWidget(
+            provider,
+            null,
+            null
+        )
+
+        Toast.makeText(
+            this,
+            if (requested) {
+                "Подтверди добавление виджета на экране"
+            } else {
+                "Не удалось добавить виджет"
+            },
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
+    private fun dayName(day: DayOfWeek): String = when (day) {
+        DayOfWeek.MONDAY -> "Понедельник"
+        DayOfWeek.TUESDAY -> "Вторник"
+        DayOfWeek.WEDNESDAY -> "Среда"
+        DayOfWeek.THURSDAY -> "Четверг"
+        DayOfWeek.FRIDAY -> "Пятница"
+        else -> day.name
+    }
+}
