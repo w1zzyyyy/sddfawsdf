@@ -364,8 +364,8 @@ class MainActivity : Activity() {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    Color.argb(218, Color.red(card()), Color.green(card()), Color.blue(card())),
-                    Color.argb(202, Color.red(card()), Color.green(card()), Color.blue(card()))
+                    Color.argb(166, Color.red(card()), Color.green(card()), Color.blue(card())),
+                    Color.argb(148, Color.red(card()), Color.green(card()), Color.blue(card()))
                 )
             ).apply {
                 cornerRadius = dp(26).toFloat()
@@ -453,11 +453,14 @@ class MainActivity : Activity() {
         dialog.show()
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
-            setDimAmount(0.22f)
+            setDimAmount(0.32f)
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                setBackgroundBlurRadius(dp(30))
+                setBackgroundBlurRadius(dp(72))
+                attributes = attributes.apply {
+                    blurBehindRadius = dp(88)
+                }
             }
             setLayout(
                 (resources.displayMetrics.widthPixels - dp(28)).coerceAtLeast(dp(280)),
