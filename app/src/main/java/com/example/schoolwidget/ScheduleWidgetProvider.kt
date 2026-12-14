@@ -23,11 +23,6 @@ import java.time.format.DateTimeFormatter
 
 class ScheduleWidgetProvider : AppWidgetProvider() {
 
-    companion object {
-        private const val ACTION_WIDGET_TICK = "com.example.schoolwidget.WIDGET_TICK"
-    }
-
-
     override fun onUpdate(
         context: Context,
         manager: AppWidgetManager,
