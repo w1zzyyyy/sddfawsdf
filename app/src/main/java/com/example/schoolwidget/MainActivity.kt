@@ -397,6 +397,20 @@ class MainActivity : Activity() {
             )
         )
 
+        page.addView(
+            stage(
+                text(
+                    "создано by danL1ch",
+                    12f,
+                    mutedColor
+                ).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(30), 0, dp(15))
+                }
+            )
+        )
+
+
         val telegramCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -432,20 +446,7 @@ class MainActivity : Activity() {
                 setOnClickListener { openSupportTelegram() }
             }
         )
-        addCard(page, telegramCard, 8)
-
-        page.addView(
-            stage(
-                text(
-                    "создано by danL1ch",
-                    12f,
-                    mutedColor
-                ).apply {
-                    gravity = Gravity.CENTER
-                    setPadding(0, dp(30), 0, dp(15))
-                }
-            )
-        )
+        addCard(page, stage(telegramCard), 8)
 
         page.post {
             reveals.forEachIndexed { index, view ->
