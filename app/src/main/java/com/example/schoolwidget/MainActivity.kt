@@ -52,6 +52,8 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var page: LinearLayout
     private lateinit var navigation: LinearLayout
+    private lateinit var scrollContainer: ScrollView
+    private var savedScrollY = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -470,6 +472,7 @@ class MainActivity : Activity() {
     }
 
     private fun render() {
+        if (::scrollContainer.isInitialized) savedScrollY = scrollContainer.scrollY
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg())
@@ -480,13 +483,13 @@ class MainActivity : Activity() {
             setPadding(dp(17), dp(38), dp(17), dp(20))
         }
 
-        val scroll = ScrollView(this).apply {
+        scrollContainer = ScrollView(this).apply {
             isFillViewport = true
             addView(page)
         }
 
         root.addView(
-            scroll,
+            scrollContainer,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 0,
@@ -514,6 +517,7 @@ class MainActivity : Activity() {
         )
 
         setContentView(root)
+        scrollContainer.post { scrollContainer.scrollTo(0, savedScrollY) }
 
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
