@@ -188,7 +188,7 @@ class MainActivity : Activity() {
 
         page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(17), dp(17), dp(17), dp(10))
+            setPadding(dp(17), dp(38), dp(17), dp(20))
         }
 
         val scroll = ScrollView(this).apply {
@@ -217,7 +217,11 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 dp(76)
-            )
+            ).apply {
+                leftMargin = dp(8)
+                rightMargin = dp(8)
+                bottomMargin = dp(12)
+            }
         )
 
         setContentView(root)
@@ -453,7 +457,34 @@ class MainActivity : Activity() {
 
         addCard(page, makeButton("✈  Открыть Telegram-канал", accent(), contrastColor(accent())) {
             openTelegramChannel()
-        }, 12)
+        }, 20)
+
+        page.addView(
+            text("ПО ВОПРОСАМ ОБРАЩАТЬСЯ В ТЕЛЕГРАММ", 12f, mutedColor, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(12), 0, dp(5))
+            }
+        )
+        page.addView(
+            text("@Scho0lWidget", 15f, accent(), true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(2), 0, dp(18))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    openSupportTelegram()
+                }
+            }
+        )
+    }
+
+    private fun openSupportTelegram() {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Scho0lWidget"))
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Не удалось открыть Telegram", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun openTelegramChannel() {
