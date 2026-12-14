@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     private var cornerRadius = 18
 
     private var widgetOpacity = 100
+    private var widgetContentOpacity = 100
     private var animationSpeed = 1f
     private var dropAnimationEnabled = true
     private var restModeEnabled = true
@@ -193,6 +194,7 @@ class MainActivity : Activity() {
         brightness = prefs.getInt("brightness", 100)
         cornerRadius = prefs.getInt("corner_radius", 18).coerceIn(0, 30)
         widgetOpacity = prefs.getInt("widget_opacity", 100).coerceIn(20, 100)
+        widgetContentOpacity = prefs.getInt("widget_content_opacity", 100).coerceIn(20, 100)
         animationSpeed = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)[prefs.getInt("animation_speed_index", 2).coerceIn(0, 6)]
         dropAnimationEnabled = prefs.getBoolean("drop_animation_enabled", true)
         restModeEnabled = prefs.getBoolean("rest_mode_enabled", true)
@@ -206,6 +208,7 @@ class MainActivity : Activity() {
             .putInt("brightness", brightness)
             .putInt("corner_radius", cornerRadius)
             .putInt("widget_opacity", widgetOpacity)
+            .putInt("widget_content_opacity", widgetContentOpacity)
             .apply()
 
         ScheduleWidgetProvider.refresh(this)
@@ -265,7 +268,8 @@ class MainActivity : Activity() {
             "ГОТОВЫЕ ТЕМЫ" to "PRESET THEMES",
             "РУЧНАЯ НАСТРОЙКА" to "CUSTOMIZE",
             "Яркость:" to "Brightness:",
-            "Прозрачность виджета:" to "Widget opacity:",
+            "Прозрачность виджета:" to "Widget background opacity:",
+            "Прозрачность текста и иконок:" to "Text and icons opacity:",
             "Скругление углов:" to "Corner radius:",
             "Сбросить оформление" to "Reset appearance",
             "Фон" to "Background", "Карточки" to "Cards", "Акцент" to "Accent",
@@ -814,7 +818,7 @@ class MainActivity : Activity() {
             12
         )
 
-        addSpace(page, 6)
+        addSpace(page, 2)
 
         val customizeCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1411,6 +1415,31 @@ class MainActivity : Activity() {
             })
         }
         page.addView(opacityBar)
+
+        val contentOpacityLabel = text(
+            "Прозрачность текста и иконок: $widgetContentOpacity%",
+            14f, contrastColor(bg()), true
+        ).apply { setPadding(0, dp(12), 0, dp(5)) }
+        page.addView(contentOpacityLabel)
+
+        val contentOpacityBar = SeekBar(this).apply {
+            styleSeekBar(this)
+            max = 80
+            progress = widgetContentOpacity - 20
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (!fromUser) return
+                    widgetContentOpacity = progress + 20
+                    contentOpacityLabel.text = "Прозрачность текста и иконок: $widgetContentOpacity%"
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                    saveTheme()
+                    render()
+                }
+            })
+        }
+        page.addView(contentOpacityBar)
 
         val radiusLabel = text(
             "Скругление углов: $cornerRadius",
