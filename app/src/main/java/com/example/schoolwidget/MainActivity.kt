@@ -364,12 +364,12 @@ class MainActivity : Activity() {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    Color.argb(166, Color.red(card()), Color.green(card()), Color.blue(card())),
-                    Color.argb(142, Color.red(card()), Color.green(card()), Color.blue(card()))
+                    Color.argb(218, Color.red(card()), Color.green(card()), Color.blue(card())),
+                    Color.argb(202, Color.red(card()), Color.green(card()), Color.blue(card()))
                 )
             ).apply {
                 cornerRadius = dp(26).toFloat()
-                setStroke(dp(1), Color.argb(65, 255, 255, 255))
+                setStroke(dp(1), Color.argb(85, 255, 255, 255))
             }
         }
         content.addView(text(if (appLanguage == "ru") "Настройки" else "Settings", 22f, contrastColor(card()), true))
@@ -453,8 +453,12 @@ class MainActivity : Activity() {
         dialog.show()
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
-            setDimAmount(0.18f)
+            setDimAmount(0.22f)
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                setBackgroundBlurRadius(dp(30))
+            }
             setLayout(
                 (resources.displayMetrics.widthPixels - dp(28)).coerceAtLeast(dp(280)),
                 android.view.WindowManager.LayoutParams.WRAP_CONTENT
