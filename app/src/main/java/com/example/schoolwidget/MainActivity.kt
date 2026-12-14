@@ -67,7 +67,14 @@ class MainActivity : Activity() {
     private fun requestExactAlarmAccessIfNeeded() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         val alarm = getSystemService(ALARM_SERVICE) as android.app.AlarmManager
-        if (alarm.canScheduleExactAlarms()) return
+        if (alarm.canScheduleExactAlarms()) {
+            Toast.makeText(
+                this,
+                if (appLanguage == "ru") "Точное обновление уже включено" else "Precise updates are already enabled",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
 
         val isRu = appLanguage == "ru"
         val content = LinearLayout(this).apply {
@@ -219,7 +226,7 @@ class MainActivity : Activity() {
 
     private fun bg() = if (appTheme == "light") Color.rgb(248, 249, 252) else Color.rgb(16, 18, 24)
     private fun card() = if (appTheme == "light") Color.rgb(255, 255, 255) else Color.rgb(34, 37, 46)
-    private fun accent() = if (appTheme == "light") Color.rgb(74, 94, 135) else Color.rgb(194, 169, 255)
+    private fun accent() = if (appTheme == "light") Color.rgb(35, 40, 48) else Color.rgb(225, 230, 238)
 
     private fun tr(value: String): String {
         if (appLanguage != "en") return value
@@ -339,6 +346,16 @@ class MainActivity : Activity() {
             prefs.edit().putString("app_theme", appTheme).apply()
             render()
         }.apply { setPadding(dp(12), dp(10), dp(12), dp(10)) })
+        addSpace(content, 14)
+        content.addView(text(if (appLanguage == "ru") "Обновление таймера" else "Timer updates", 14f, contrastColor(bg()), true))
+        addSpace(content, 6)
+        content.addView(makeButton(
+            if (appLanguage == "ru") "◷  Включить точное обновление" else "◷  Enable precise updates",
+            card(),
+            contrastColor(card())
+        ) {
+            requestExactAlarmAccessIfNeeded()
+        })
         addSpace(content, 14)
         content.addView(text(if (appLanguage == "ru") "Язык приложения" else "App language", 14f, contrastColor(bg()), true))
         addSpace(content, 6)
@@ -463,7 +480,7 @@ class MainActivity : Activity() {
                 text(
                     icons[index],
                     29f,
-                    if (selected) accent() else mutedColor,
+                    contrastColor(card()),
                     true
                 ).apply {
                     gravity = Gravity.CENTER
@@ -474,7 +491,7 @@ class MainActivity : Activity() {
                 text(
                     name,
                     11f,
-                    if (selected) accent() else mutedColor,
+                    if (selected) contrastColor(card()) else mutedColor,
                     selected
                 ).apply {
                     gravity = Gravity.CENTER
