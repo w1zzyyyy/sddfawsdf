@@ -599,6 +599,21 @@ class MainActivity : Activity() {
             3 -> showAppearance()
         }
 
+        // Consistent glass creator credit at the bottom of every tab.
+        addSpace(page, 18)
+        val creatorFooter = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = rounded(card(), 18)
+        }
+        creatorFooter.addView(
+            text("создано by danL1ch", 12f, mutedColor, true).apply {
+                gravity = Gravity.CENTER
+            }
+        )
+        addCard(page, creatorFooter, 8)
+
         if (animateNextRender && selectedTab != 0) animatePageContent()
         animateNextRender = false
         renderNavigation()
@@ -785,28 +800,24 @@ class MainActivity : Activity() {
 
         addSpace(page, 18)
 
-        page.addView(
-            stage(
-                text(
-                    "Настрой расписание и оформление под себя.",
-                    14f,
-                    mutedColor
-                )
-            )
+        val customizeCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(15), dp(16), dp(15))
+            background = rounded(card(), 20)
+        }
+        customizeCard.addView(
+            text(
+                "Настрой расписание и оформление под себя.",
+                14f,
+                contrastColor(card()),
+                true
+            ).apply {
+                gravity = Gravity.CENTER
+                textAlignment = View.TEXT_ALIGNMENT_CENTER
+            }
         )
-
-        page.addView(
-            stage(
-                text(
-                    "создано by danL1ch",
-                    12f,
-                    mutedColor
-                ).apply {
-                    gravity = Gravity.CENTER
-                    setPadding(0, dp(30), 0, dp(15))
-                }
-            )
-        )
+        addCard(page, stage(customizeCard), 12)
 
 
         val telegramCard = LinearLayout(this).apply {
