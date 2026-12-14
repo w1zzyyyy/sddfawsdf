@@ -39,8 +39,11 @@ class MainActivity : Activity() {
     private var cornerRadius = 18
 
     private var widgetOpacity = 100
+    private var appTheme = "dark"
+    private var appLanguage = "ru"
 
-    private val mutedColor = Color.rgb(181, 192, 208)
+    private val mutedColor: Int
+        get() = if (appTheme == "light") Color.rgb(105, 113, 125) else Color.rgb(181, 192, 208)
 
     private lateinit var root: LinearLayout
     private lateinit var page: LinearLayout
@@ -56,6 +59,8 @@ class MainActivity : Activity() {
         (value * resources.displayMetrics.density).toInt()
 
     private fun loadTheme() {
+        appTheme = prefs.getString("app_theme", "dark") ?: "dark"
+        appLanguage = prefs.getString("app_language", "ru") ?: "ru"
         backgroundColor = prefs.getInt(
             "background",
             Color.rgb(23, 28, 37)
@@ -112,9 +117,45 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun bg() = adjustedColor(backgroundColor)
-    private fun card() = adjustedColor(cardColor)
-    private fun accent() = adjustedColor(accentColor)
+    private fun bg() = if (appTheme == "light") Color.rgb(248, 249, 252) else Color.rgb(16, 18, 24)
+    private fun card() = if (appTheme == "light") Color.rgb(255, 255, 255) else Color.rgb(34, 37, 46)
+    private fun accent() = if (appTheme == "light") Color.rgb(74, 94, 135) else Color.rgb(194, 169, 255)
+
+    private fun tr(value: String): String {
+        if (appLanguage != "en") return value
+        val translations = mapOf(
+            "Главная" to "Home", "Расписание" to "Schedule", "ДЗ" to "Homework",
+            "Оформление" to "Appearance", "School Widget" to "School Widget",
+            "Твоё расписание всегда под рукой." to "Your schedule is always at hand.",
+            "СЕГОДНЯ" to "TODAY", "Уроков:" to "Lessons:",
+            "＋ ДОБАВИТЬ ВИДЖЕТ НА ЭКРАН" to "＋ ADD WIDGET TO HOME SCREEN",
+            "Продолжить →" to "Continue →",
+            "Настрой расписание и оформление под себя." to "Customize your schedule and look.",
+            "создано by danL1ch" to "created by danL1ch",
+            "✈  Telegram-канал School Widget" to "✈  School Widget Telegram channel",
+            "Открыть канал" to "Open channel",
+            "ПО ВОПРОСАМ ОБРАЩАТЬСЯ В ТЕЛЕГРАММ" to "FOR QUESTIONS, CONTACT US ON TELEGRAM",
+            "Моё расписание" to "My schedule",
+            "Нажми на урок, чтобы изменить предмет или кабинет." to "Tap a lesson to edit its subject or room.",
+            "Заполнить недельную таблицу" to "Fill in weekly schedule",
+            "＋ Добавить виджет" to "＋ Add widget",
+            "Домашние задания" to "Homework",
+            "Нажми на урок, чтобы добавить задание или отметить его выполненным." to "Tap a lesson to add homework or mark it complete.",
+            "Выполнено:" to "Completed:",
+            "＋ Добавить домашнее задание" to "＋ Add homework",
+            "Пока заданий нет. Добавь первое — оно появится здесь." to "No homework yet. Add the first task to see it here.",
+            "Выбери готовую тему или настрой цвета самостоятельно." to "Choose a preset theme or customize the colors.",
+            "ГОТОВЫЕ ТЕМЫ" to "PRESET THEMES",
+            "РУЧНАЯ НАСТРОЙКА" to "CUSTOMIZE",
+            "Яркость:" to "Brightness:",
+            "Прозрачность виджета:" to "Widget opacity:",
+            "Скругление углов:" to "Corner radius:",
+            "Сбросить оформление" to "Reset appearance",
+            "Фон" to "Background", "Карточки" to "Cards", "Акцент" to "Accent",
+            "Оттенок" to "Hue", "Насыщенность" to "Saturation", "Светлота" to "Lightness"
+        )
+        return translations[value] ?: value
+    }
 
     private fun text(
         value: String,
@@ -123,7 +164,7 @@ class MainActivity : Activity() {
         bold: Boolean = false
     ): TextView {
         return TextView(this).apply {
-            text = value
+            text = tr(value)
             textSize = size
             setTextColor(color)
             if (bold) setTypeface(typeface, Typeface.BOLD)
@@ -180,6 +221,45 @@ class MainActivity : Activity() {
         parent.addView(child, lp)
     }
 
+    private fun showAppSettings() {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+        }
+        content.addView(text(if (appLanguage == "ru") "Тема приложения" else "App theme", 14f, contrastColor(bg()), true))
+        val themes = arrayOf(if (appLanguage == "ru") "Светлая" else "Light", if (appLanguage == "ru") "Тёмная" else "Dark")
+        content.addView(makeButton(if (appTheme == "light") "☀  ${themes[0]}" else "☀  ${themes[0]}", card(), contrastColor(card())) {
+            appTheme = "light"
+            prefs.edit().putString("app_theme", appTheme).apply()
+            render()
+        }.apply { setPadding(dp(12), dp(10), dp(12), dp(10)) })
+        addSpace(content, 6)
+        content.addView(makeButton("☾  ${themes[1]}", card(), contrastColor(card())) {
+            appTheme = "dark"
+            prefs.edit().putString("app_theme", appTheme).apply()
+            render()
+        }.apply { setPadding(dp(12), dp(10), dp(12), dp(10)) })
+        addSpace(content, 14)
+        content.addView(text(if (appLanguage == "ru") "Язык приложения" else "App language", 14f, contrastColor(bg()), true))
+        addSpace(content, 6)
+        content.addView(makeButton("Русский", card(), contrastColor(card())) {
+            appLanguage = "ru"
+            prefs.edit().putString("app_language", appLanguage).apply()
+            render()
+        })
+        addSpace(content, 6)
+        content.addView(makeButton("English", card(), contrastColor(card())) {
+            appLanguage = "en"
+            prefs.edit().putString("app_language", appLanguage).apply()
+            render()
+        })
+        AlertDialog.Builder(this)
+            .setTitle(if (appLanguage == "ru") "Настройки" else "Settings")
+            .setView(content)
+            .setNegativeButton(if (appLanguage == "ru") "Закрыть" else "Close", null)
+            .show()
+    }
+
     private fun render() {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -226,6 +306,28 @@ class MainActivity : Activity() {
 
         setContentView(root)
 
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        }
+        val settingsButton = text("⚙", 25f, contrastColor(bg()), true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(13), dp(5), dp(5), dp(9))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showAppSettings() }
+        }
+        topBar.addView(settingsButton, LinearLayout.LayoutParams(dp(48), dp(48)))
+        page.addView(topBar)
+
+        window.statusBarColor = bg()
+        window.navigationBarColor = bg()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            window.decorView.systemUiVisibility =
+                if (appTheme == "light") View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                else 0
+        }
+
         when (selectedTab) {
             0 -> showHome()
             1 -> showSchedule()
@@ -240,7 +342,7 @@ class MainActivity : Activity() {
         navigation.removeAllViews()
 
         val icons = listOf("⌂", "▦", "✓", "◉")
-        val names = listOf("Главная", "Расписание", "ДЗ", "Оформление")
+        val names = listOf("Главная", "Расписание", "ДЗ", "Оформление").map { tr(it) }
 
         names.forEachIndexed { index, name ->
             val selected = selectedTab == index
