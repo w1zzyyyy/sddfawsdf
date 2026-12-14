@@ -42,6 +42,7 @@ class MainActivity : Activity() {
 
     private var widgetOpacity = 100
     private var animationSpeed = 1f
+    private var dropAnimationEnabled = true
     private var appTheme = "dark"
     private var appLanguage = "ru"
 
@@ -189,6 +190,7 @@ class MainActivity : Activity() {
         cornerRadius = prefs.getInt("corner_radius", 18).coerceIn(0, 30)
         widgetOpacity = prefs.getInt("widget_opacity", 100).coerceIn(20, 100)
         animationSpeed = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)[prefs.getInt("animation_speed_index", 2).coerceIn(0, 5)]
+        dropAnimationEnabled = prefs.getBoolean("drop_animation_enabled", true)
     }
 
     private fun saveTheme() {
@@ -359,7 +361,16 @@ class MainActivity : Activity() {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(18), dp(20), dp(16))
-            background = opaqueGlass(card(), 26)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    Color.argb(166, Color.red(card()), Color.green(card()), Color.blue(card())),
+                    Color.argb(142, Color.red(card()), Color.green(card()), Color.blue(card()))
+                )
+            ).apply {
+                cornerRadius = dp(26).toFloat()
+                setStroke(dp(1), Color.argb(65, 255, 255, 255))
+            }
         }
         content.addView(text(if (appLanguage == "ru") "Настройки" else "Settings", 22f, contrastColor(card()), true))
         addSpace(content, 14)
@@ -384,10 +395,23 @@ class MainActivity : Activity() {
             card(), contrastColor(card())
         ) { requestExactAlarmAccessIfNeeded() })
         addSpace(content, 14)
+        content.addView(text(if (appLanguage == "ru") "Анимация падения страниц" else "Page drop animation", 14f, mutedColor, true))
+        val animationToggle = CheckBox(this).apply {
+            text = if (appLanguage == "ru") "Включить плавное падение" else "Enable page drop animation"
+            setTextColor(contrastColor(card()))
+            buttonTintList = ColorStateList.valueOf(accent())
+            isChecked = dropAnimationEnabled
+            setOnCheckedChangeListener { _, checked ->
+                dropAnimationEnabled = checked
+                prefs.edit().putBoolean("drop_animation_enabled", checked).apply()
+            }
+        }
+        content.addView(animationToggle)
+        addSpace(content, 8)
         content.addView(text(if (appLanguage == "ru") "Скорость анимации" else "Animation speed", 14f, mutedColor, true))
         val speedValues = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
         val speedLabel = text(
-            if (appLanguage == "ru") "Скорость падения: ${animationSpeed}x" else "Drop speed: ${animationSpeed}x",
+            if (appLanguage == "ru") "Скорость падения: ${animationSpeed}x (2x — быстрее)" else "Drop speed: ${animationSpeed}x (2x — faster)",
             13f, contrastColor(card())
         ).apply { setPadding(0, dp(5), 0, dp(4)) }
         content.addView(speedLabel)
@@ -400,7 +424,7 @@ class MainActivity : Activity() {
                     if (!fromUser) return
                     animationSpeed = speedValues[progress]
                     val speedText = if (animationSpeed % 1f == 0f) animationSpeed.toInt().toString() else animationSpeed.toString()
-                    speedLabel.text = if (appLanguage == "ru") "Скорость падения: ${speedText}x" else "Drop speed: ${speedText}x"
+                    speedLabel.text = if (appLanguage == "ru") "Скорость падения: ${speedText}x (2x — быстрее)" else "Drop speed: ${speedText}x (2x — faster)"
                     prefs.edit().putInt("animation_speed_index", progress).apply()
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {}
@@ -429,7 +453,7 @@ class MainActivity : Activity() {
         dialog.show()
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
-            setDimAmount(0.92f)
+            setDimAmount(0.18f)
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setLayout(
                 (resources.displayMetrics.widthPixels - dp(28)).coerceAtLeast(dp(280)),
@@ -518,14 +542,17 @@ class MainActivity : Activity() {
     }
 
     private fun animatePageContent() {
-        val durationScale = animationSpeed
+        if (!dropAnimationEnabled) return
+        val durationScale = 1f / animationSpeed
         val baseDuration = (920L * durationScale).toLong().coerceAtLeast(180L)
         val baseDelay = (200L * durationScale).toLong()
         val children = (1 until page.childCount).map { page.getChildAt(it) }
 
         children.forEachIndexed { index, view ->
-            view.alpha = 0f
-            view.translationY = -dp(34).toFloat()
+            if (dropAnimationEnabled) {
+                view.alpha = 0f
+                view.translationY = -dp(34).toFloat()
+            }
             view.animate()
                 .translationY(0f)
                 .alpha(1f)
@@ -626,7 +653,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(16))
             background = rounded(card(), 20)
-            alpha = 0f
+            alpha = if (dropAnimationEnabled) 0f else 1f
         }
 
         todayCard.addView(stage(text("СЕГОДНЯ", 12f, mutedColor, true)))
@@ -650,12 +677,12 @@ class MainActivity : Activity() {
 
         addCard(page, todayCard, 18)
 
-        val cardDelay = (2 * 200L * animationSpeed).toLong()
-        todayCard.post {
+        val cardDelay = (2 * 200L / animationSpeed).toLong()
+        if (dropAnimationEnabled) todayCard.post {
             todayCard.animate()
                 .alpha(1f)
                 .setStartDelay(cardDelay)
-                .setDuration((520L * animationSpeed).toLong().coerceAtLeast(100L))
+                .setDuration((520L / animationSpeed).toLong().coerceAtLeast(100L))
                 .setInterpolator(DecelerateInterpolator())
                 .start()
         }
@@ -748,13 +775,13 @@ class MainActivity : Activity() {
         )
         addCard(page, stage(telegramCard), 8)
 
-        page.post {
+        if (dropAnimationEnabled) page.post {
             reveals.forEachIndexed { index, view ->
                 view.animate()
                     .translationY(0f)
                     .alpha(1f)
-                    .setStartDelay((200L * animationSpeed * index).toLong())
-                    .setDuration((920L * animationSpeed).toLong().coerceAtLeast(180L))
+                    .setStartDelay((200L / animationSpeed * index).toLong())
+                    .setDuration((920L / animationSpeed).toLong().coerceAtLeast(180L))
                     .setInterpolator(DecelerateInterpolator())
                     .start()
             }
