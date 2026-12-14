@@ -681,7 +681,7 @@ class MainActivity : Activity() {
                         orientation = LinearLayout.VERTICAL
                         setPadding(0, 0, dp(8), 0)
                     }
-                    details.addView(text("\${lesson.emoji} \${lesson.subject}", 14f,
+                    details.addView(text("${lesson.emoji} ${lesson.subject}", 14f,
                         contrastColor(card()), true))
                     details.addView(text(value, 12f, mutedColor).apply {
                         setPadding(0, dp(3), 0, 0)
@@ -723,7 +723,7 @@ class MainActivity : Activity() {
             ScheduleData.getWeek(this)[day].orEmpty().forEachIndexed { index, lesson ->
                 if (lesson.subject.isNotBlank()) {
                     options.add(day to index)
-                    labels.add("\${dayName(day)} · \${lesson.subject}")
+                    labels.add("${dayName(day)} · ${lesson.subject}")
                 }
             }
         }
@@ -748,7 +748,7 @@ class MainActivity : Activity() {
             setText(current)
             minLines = 2
         }
-        AlertDialog.Builder(this).setTitle("\$subject · \${dayName(day)}")
+        AlertDialog.Builder(this).setTitle("$subject · ${dayName(day)}")
             .setView(field)
             .setPositiveButton("Сохранить") { _, _ ->
                 val key = ScheduleData.homeworkKey(day, index)
