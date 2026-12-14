@@ -489,6 +489,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 100
             ).coerceIn(35, 100)
             val opacity = prefs.getInt("widget_opacity", 100).coerceIn(20, 100)
+            val contentOpacity = prefs.getInt("widget_content_opacity", 100).coerceIn(20, 100) / 100f
             val cornerRadius = prefs.getInt("corner_radius", 18).coerceIn(0, 30).toFloat()
 
             fun adjust(color: Int): Int {
@@ -564,6 +565,17 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.day_label, ink)
             views.setTextColor(R.id.homework, ink)
             views.setTextColor(R.id.room_chip, contrast(chip))
+
+            // Separate opacity for widget text, labels, and emoji/icons.
+            listOf(
+                R.id.widget_title, R.id.widget_date,
+                R.id.label_next, R.id.label_further,
+                R.id.next_subject, R.id.next_time, R.id.room_chip,
+                R.id.upcoming_list, R.id.day_label, R.id.homework,
+                R.id.rest_message, R.id.rest_emojis_top, R.id.rest_emojis_bottom
+            ).forEach { viewId ->
+                views.setFloat(viewId, "setAlpha", contentOpacity)
+            }
         }
     }
 }
