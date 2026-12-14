@@ -193,7 +193,7 @@ class MainActivity : Activity() {
         brightness = prefs.getInt("brightness", 100)
         cornerRadius = prefs.getInt("corner_radius", 18).coerceIn(0, 30)
         widgetOpacity = prefs.getInt("widget_opacity", 100).coerceIn(20, 100)
-        animationSpeed = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)[prefs.getInt("animation_speed_index", 2).coerceIn(0, 5)]
+        animationSpeed = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)[prefs.getInt("animation_speed_index", 2).coerceIn(0, 6)]
         dropAnimationEnabled = prefs.getBoolean("drop_animation_enabled", true)
         restModeEnabled = prefs.getBoolean("rest_mode_enabled", true)
     }
@@ -413,6 +413,31 @@ class MainActivity : Activity() {
             }
         }
         content.addView(restToggle)
+        addSpace(content, 6)
+        content.addView(makeButton(
+            if (appLanguage == "ru") "😀  Настроить смайлы отдыха" else "😀  Customize rest emojis",
+            card(), contrastColor(card())
+        ) {
+            val emojiInput = EditText(this@MainActivity).apply {
+                setText(prefs.getString("rest_emojis", "😎 🎉 🥳 🤩 🍕 💤"))
+                hint = if (appLanguage == "ru") "Например: 😎 🎉 🥳 🤩 🍕 💤" else "For example: 😎 🎉 🥳 🤩 🍕 💤"
+                textSize = 20f
+                setTextColor(contrastColor(card()))
+                setHintTextColor(mutedColor)
+                setSingleLine(true)
+            }
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle(if (appLanguage == "ru") "Смайлы для режима отдыха" else "Rest mode emojis")
+                .setMessage(if (appLanguage == "ru") "Введи любые смайлы через пробел." else "Enter any emojis separated by spaces.")
+                .setView(emojiInput)
+                .setNegativeButton(if (appLanguage == "ru") "Отмена" else "Cancel", null)
+                .setPositiveButton(if (appLanguage == "ru") "Сохранить" else "Save") { _, _ ->
+                    val chosen = emojiInput.text.toString().trim().ifBlank { "😎 🎉 🥳 🤩 🍕 💤" }
+                    prefs.edit().putString("rest_emojis", chosen).apply()
+                    ScheduleWidgetProvider.refresh(this@MainActivity)
+                }
+                .show()
+        })
         addSpace(content, 12)
         content.addView(text(if (appLanguage == "ru") "Анимация падения страниц" else "Page drop animation", 14f, mutedColor, true))
         val animationToggle = CheckBox(this).apply {
@@ -428,7 +453,7 @@ class MainActivity : Activity() {
         content.addView(animationToggle)
         addSpace(content, 8)
         content.addView(text(if (appLanguage == "ru") "Скорость анимации" else "Animation speed", 14f, mutedColor, true))
-        val speedValues = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+        val speedValues = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
         val speedLabel = text(
             if (appLanguage == "ru") "Скорость падения: ${animationSpeed}x" else "Drop speed: ${animationSpeed}x",
             13f, contrastColor(card())
