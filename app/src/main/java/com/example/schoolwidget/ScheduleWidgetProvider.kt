@@ -73,26 +73,26 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             )
             val triggerAt = SystemClock.elapsedRealtime() + WIDGET_REFRESH_INTERVAL
 
-            // Use an exact alarm when Android allows it. Otherwise keep a
-            // 30-second best-effort alarm without prompting the user.
+            // Exact alarms avoid the long batching window used by inexact alarms
+            // while the device is awake. Android may still defer them in Doze.
             if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S ||
                 alarm.canScheduleExactAlarms()
             ) {
                 try {
-                    alarm.setExactAndAllowWhileIdle(
+                    alarm.setExact(
                         AlarmManager.ELAPSED_REALTIME_WAKEUP,
                         triggerAt,
                         pending
                     )
                 } catch (_: SecurityException) {
-                    alarm.setAndAllowWhileIdle(
+                    alarm.set(
                         AlarmManager.ELAPSED_REALTIME_WAKEUP,
                         triggerAt,
                         pending
                     )
                 }
             } else {
-                alarm.setAndAllowWhileIdle(
+                alarm.set(
                     AlarmManager.ELAPSED_REALTIME_WAKEUP,
                     triggerAt,
                     pending
