@@ -414,6 +414,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 "brightness",
                 100
             ).coerceIn(35, 100)
+            val cornerRadius = prefs.getInt("corner_radius", 18).coerceIn(0, 30).toFloat()
 
             fun adjust(color: Int): Int {
                 val factor = brightness / 100f
@@ -440,27 +441,38 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
             paintSurface(
                 context, views, R.id.widget_root, R.id.bg_root,
-                bg, safeWidth, safeHeight, 20f
+                bg, safeWidth, safeHeight, cornerRadius
             )
             paintSurface(
                 context, views, R.id.panel_next, R.id.bg_next,
-                panel, leftWidth, cardHeight, 17f
+                panel, leftWidth, cardHeight, cornerRadius
             )
             paintSurface(
                 context, views, R.id.panel_upcoming, R.id.bg_upcoming,
-                panel, rightWidth, cardHeight, 17f
+                panel, rightWidth, cardHeight, cornerRadius
             )
             if (compact) {
-                // The compact layout uses plain XML backgrounds, so recolor
-                // each surface directly instead of only recoloring its labels.
-                views.setInt(R.id.widget_root, "setBackgroundColor", bg)
-                views.setInt(R.id.panel_next, "setBackgroundColor", panel)
-                views.setInt(R.id.panel_upcoming, "setBackgroundColor", panel)
+                paintSurface(
+                    context, views, R.id.widget_root, R.id.bg_root,
+                    bg, safeWidth, safeHeight, cornerRadius
+                )
+                paintSurface(
+                    context, views, R.id.panel_next, R.id.bg_next,
+                    panel, leftWidth, cardHeight, cornerRadius
+                )
+                paintSurface(
+                    context, views, R.id.panel_upcoming, R.id.bg_upcoming,
+                    panel, rightWidth, cardHeight, cornerRadius
+                )
+                paintSurface(
+                    context, views, R.id.homework_surface, R.id.bg_homework,
+                    panel, safeWidth - 10, 32, cornerRadius
+                )
+                paintSurface(
+                    context, views, R.id.room_chip_surface, R.id.bg_chip,
+                    chip, 64, 26, minOf(30f, cornerRadius + 8f)
+                )
             }
-
-            // Recolor the homework strip and room chip in both widget sizes.
-            views.setInt(R.id.homework, "setBackgroundColor", panel)
-            views.setInt(R.id.room_chip, "setBackgroundColor", chip)
 
             views.setTextColor(R.id.widget_date, onBg)
             views.setTextColor(R.id.widget_title, onBg)
