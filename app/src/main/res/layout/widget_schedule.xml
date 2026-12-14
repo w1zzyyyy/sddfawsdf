@@ -16,6 +16,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:id="@+id/widget_content"
         android:orientation="vertical"
         android:padding="9dp">
 
@@ -188,5 +189,41 @@
             android:text="📝 ДЗ: нажми, чтобы добавить"
             android:textColor="#E1E7F0"
             android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/rest_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="8dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/rest_emojis_top"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="😎 🎉 🥳"
+            android:textSize="30sp" />
+
+        <TextView
+            android:id="@+id/rest_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="ОТДЫХ!!"
+            android:textColor="#FFFFFF"
+            android:textSize="34sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/rest_emojis_bottom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="🤩 🍕 💤"
+            android:textSize="30sp" />
     </LinearLayout>
 </FrameLayout>
