@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -53,6 +54,44 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         loadTheme()
         render()
+        requestExactAlarmAccessIfNeeded()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::root.isInitialized) {
+            ScheduleWidgetProvider.refresh(this)
+        }
+    }
+
+    private fun requestExactAlarmAccessIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val alarm = getSystemService(ALARM_SERVICE) as android.app.AlarmManager
+        if (alarm.canScheduleExactAlarms()) return
+
+        AlertDialog.Builder(this)
+            .setTitle(if (appLanguage == "ru") "Точное обновление таймера" else "Precise timer updates")
+            .setMessage(
+                if (appLanguage == "ru") {
+                    "Чтобы таймер виджета обновлялся каждые 30 секунд, разреши приложению точные будильники в настройках Android."
+                } else {
+                    "To refresh the widget timer every 30 seconds, allow exact alarms for this app in Android settings."
+                }
+            )
+            .setPositiveButton(if (appLanguage == "ru") "Открыть настройки" else "Open settings") { _, _ ->
+                try {
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                            Uri.parse("package:$packageName")
+                        )
+                    )
+                } catch (_: Exception) {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                }
+            }
+            .setNegativeButton(if (appLanguage == "ru") "Позже" else "Later", null)
+            .show()
     }
 
     private fun dp(value: Int): Int =
