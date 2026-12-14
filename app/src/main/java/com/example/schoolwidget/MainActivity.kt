@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     private var widgetOpacity = 100
     private var animationSpeed = 1f
     private var dropAnimationEnabled = true
+    private var restModeEnabled = true
     private var appTheme = "dark"
     private var appLanguage = "ru"
 
@@ -194,6 +195,7 @@ class MainActivity : Activity() {
         widgetOpacity = prefs.getInt("widget_opacity", 100).coerceIn(20, 100)
         animationSpeed = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)[prefs.getInt("animation_speed_index", 2).coerceIn(0, 5)]
         dropAnimationEnabled = prefs.getBoolean("drop_animation_enabled", true)
+        restModeEnabled = prefs.getBoolean("rest_mode_enabled", true)
     }
 
     private fun saveTheme() {
@@ -398,6 +400,20 @@ class MainActivity : Activity() {
             card(), contrastColor(card())
         ) { requestExactAlarmAccessIfNeeded() })
         addSpace(content, 14)
+        content.addView(text(if (appLanguage == "ru") "Режим отдыха виджета" else "Widget rest mode", 14f, mutedColor, true))
+        val restToggle = CheckBox(this).apply {
+            text = if (appLanguage == "ru") "Показывать «ОТДЫХ!!» после уроков" else "Show “REST!!” after lessons"
+            setTextColor(contrastColor(card()))
+            buttonTintList = ColorStateList.valueOf(accent())
+            isChecked = restModeEnabled
+            setOnCheckedChangeListener { _, checked ->
+                restModeEnabled = checked
+                prefs.edit().putBoolean("rest_mode_enabled", checked).apply()
+                ScheduleWidgetProvider.refresh(this@MainActivity)
+            }
+        }
+        content.addView(restToggle)
+        addSpace(content, 12)
         content.addView(text(if (appLanguage == "ru") "Анимация падения страниц" else "Page drop animation", 14f, mutedColor, true))
         val animationToggle = CheckBox(this).apply {
             text = if (appLanguage == "ru") "Включить плавное падение" else "Enable page drop animation"
