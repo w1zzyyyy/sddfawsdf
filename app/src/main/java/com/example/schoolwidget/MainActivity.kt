@@ -606,6 +606,10 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = rounded(card(), 18)
+            if (selectedTab == 0 && dropAnimationEnabled) {
+                alpha = 0f
+                translationY = -dp(34).toFloat()
+            }
         }
         creatorFooter.addView(
             text("создано by danL1ch", 12f, mutedColor, true).apply {
@@ -613,6 +617,18 @@ class MainActivity : Activity() {
             }
         )
         addCard(page, creatorFooter, 8)
+
+        if (selectedTab == 0 && dropAnimationEnabled) {
+            creatorFooter.post {
+                creatorFooter.animate()
+                    .translationY(0f)
+                    .alpha(1f)
+                    .setStartDelay((200L * (page.childCount - 1) / animationSpeed).toLong())
+                    .setDuration((920L / animationSpeed).toLong().coerceAtLeast(180L))
+                    .setInterpolator(DecelerateInterpolator())
+                    .start()
+            }
+        }
 
         if (animateNextRender && selectedTab != 0) animatePageContent()
         animateNextRender = false
@@ -798,7 +814,7 @@ class MainActivity : Activity() {
             12
         )
 
-        addSpace(page, 18)
+        addSpace(page, 6)
 
         val customizeCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
