@@ -41,7 +41,7 @@ class MainActivity : Activity() {
     private var cornerRadius = 18
 
     private var widgetOpacity = 100
-    private var animationSpeed = 100
+    private var animationSpeed = 1f
     private var appTheme = "dark"
     private var appLanguage = "ru"
 
@@ -188,7 +188,7 @@ class MainActivity : Activity() {
         brightness = prefs.getInt("brightness", 100)
         cornerRadius = prefs.getInt("corner_radius", 18).coerceIn(0, 30)
         widgetOpacity = prefs.getInt("widget_opacity", 100).coerceIn(20, 100)
-        animationSpeed = prefs.getInt("animation_speed", 100).coerceIn(50, 200)
+        animationSpeed = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)[prefs.getInt("animation_speed_index", 2).coerceIn(0, 5)]
     }
 
     private fun saveTheme() {
@@ -385,21 +385,23 @@ class MainActivity : Activity() {
         ) { requestExactAlarmAccessIfNeeded() })
         addSpace(content, 14)
         content.addView(text(if (appLanguage == "ru") "Скорость анимации" else "Animation speed", 14f, mutedColor, true))
+        val speedValues = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
         val speedLabel = text(
-            if (appLanguage == "ru") "Скорость падения: $animationSpeed%" else "Drop speed: $animationSpeed%",
+            if (appLanguage == "ru") "Скорость падения: ${animationSpeed}x" else "Drop speed: ${animationSpeed}x",
             13f, contrastColor(card())
         ).apply { setPadding(0, dp(5), 0, dp(4)) }
         content.addView(speedLabel)
         val speedBar = SeekBar(this).apply {
             styleSeekBar(this)
-            max = 150
-            progress = animationSpeed - 50
+            max = speedValues.lastIndex
+            progress = speedValues.indexOf(animationSpeed).coerceAtLeast(0)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                     if (!fromUser) return
-                    animationSpeed = progress + 50
-                    speedLabel.text = if (appLanguage == "ru") "Скорость падения: $animationSpeed%" else "Drop speed: $animationSpeed%"
-                    prefs.edit().putInt("animation_speed", animationSpeed).apply()
+                    animationSpeed = speedValues[progress]
+                    val speedText = if (animationSpeed % 1f == 0f) animationSpeed.toInt().toString() else animationSpeed.toString()
+                    speedLabel.text = if (appLanguage == "ru") "Скорость падения: ${speedText}x" else "Drop speed: ${speedText}x"
+                    prefs.edit().putInt("animation_speed_index", progress).apply()
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {}
                 override fun onStopTrackingTouch(seekBar: SeekBar?) {}
@@ -516,7 +518,7 @@ class MainActivity : Activity() {
     }
 
     private fun animatePageContent() {
-        val durationScale = animationSpeed / 100f
+        val durationScale = animationSpeed
         val baseDuration = (920L * durationScale).toLong().coerceAtLeast(180L)
         val baseDelay = (200L * durationScale).toLong()
         val children = (1 until page.childCount).map { page.getChildAt(it) }
@@ -648,12 +650,12 @@ class MainActivity : Activity() {
 
         addCard(page, todayCard, 18)
 
-        val cardDelay = 2 * 200L
+        val cardDelay = (2 * 200L * animationSpeed).toLong()
         todayCard.post {
             todayCard.animate()
                 .alpha(1f)
                 .setStartDelay(cardDelay)
-                .setDuration(520)
+                .setDuration((520L * animationSpeed).toLong().coerceAtLeast(100L))
                 .setInterpolator(DecelerateInterpolator())
                 .start()
         }
@@ -751,8 +753,8 @@ class MainActivity : Activity() {
                 view.animate()
                     .translationY(0f)
                     .alpha(1f)
-                    .setStartDelay(200L * index)
-                    .setDuration(920)
+                    .setStartDelay((200L * animationSpeed * index).toLong())
+                    .setDuration((920L * animationSpeed).toLong().coerceAtLeast(180L))
                     .setInterpolator(DecelerateInterpolator())
                     .start()
             }
