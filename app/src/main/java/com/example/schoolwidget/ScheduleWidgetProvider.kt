@@ -489,7 +489,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 100
             ).coerceIn(35, 100)
             val opacity = prefs.getInt("widget_opacity", 100).coerceIn(20, 100)
-            val contentOpacity = prefs.getInt("widget_content_opacity", 100).coerceIn(20, 100) / 100f
+            val surfaceOpacity = prefs.getInt("widget_surface_opacity", 100).coerceIn(20, 100)
             val cornerRadius = prefs.getInt("corner_radius", 18).coerceIn(0, 30).toFloat()
 
             fun adjust(color: Int): Int {
