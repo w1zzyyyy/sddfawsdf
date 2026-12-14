@@ -688,9 +688,15 @@ class MainActivity : Activity() {
         val reveals = mutableListOf<View>()
 
         fun stage(view: View): View {
-            view.alpha = 0f
-            view.translationY = -dp(34).toFloat()
-            reveals.add(view)
+            if (dropAnimationEnabled) {
+                view.alpha = 0f
+                view.translationY = -dp(34).toFloat()
+                reveals.add(view)
+            } else {
+                // Without animation every home element must be visible immediately.
+                view.alpha = 1f
+                view.translationY = 0f
+            }
             return view
         }
 
