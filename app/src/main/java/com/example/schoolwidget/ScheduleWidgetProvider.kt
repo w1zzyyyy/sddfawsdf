@@ -28,6 +28,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         manager: AppWidgetManager,
         ids: IntArray
     ) {
+        scheduleMinuteRefresh(context)
         ids.forEach { updateOne(context, manager, it) }
     }
 
