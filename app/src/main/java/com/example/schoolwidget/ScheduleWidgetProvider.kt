@@ -212,15 +212,20 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
             val week = ScheduleData.getWeek(context)
             val choice = findNextChoice(context, today, now)
+            val restMode = choice == null || choice.day != today.dayOfWeek
 
             applyTheme(context, views, width, height, compact)
+            views.setViewVisibility(R.id.widget_content, if (restMode) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.rest_overlay, if (restMode) View.VISIBLE else View.GONE)
 
             views.setTextViewText(
                 R.id.widget_date,
                 today.format(dateFormat)
             )
 
-            if (choice == null) {
+            if (restMode) {
+                views.setTextViewText(R.id.rest_message, "ОТДЫХ!!")
+            } else if (choice == null) {
 
                 views.setTextViewText(R.id.label_next, "РАСПИСАНИЕ")
                 views.setTextViewText(R.id.next_subject, "Уроков нет")
