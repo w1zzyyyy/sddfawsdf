@@ -431,7 +431,7 @@ class MainActivity : Activity() {
             alpha = 0f
         }
 
-        todayCard.addView(stage(text("СЕГОДНЯ", 12f, accent(), true)))
+        todayCard.addView(stage(text("СЕГОДНЯ", 12f, mutedColor, true)))
 
         todayCard.addView(
             stage(
@@ -467,8 +467,8 @@ class MainActivity : Activity() {
             stage(
                 makeButton(
                     "＋ ДОБАВИТЬ ВИДЖЕТ НА ЭКРАН",
-                    accent(),
-                    contrastColor(accent())
+                    card(),
+                    contrastColor(card())
                 ) {
                     addWidgetToHomeScreen()
                 }
@@ -527,7 +527,7 @@ class MainActivity : Activity() {
             }
         )
         telegramCard.addView(
-            text("Открыть канал", 13f, accent(), true).apply {
+            text("Открыть канал", 13f, mutedColor, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(7), 0, dp(2))
                 isClickable = true
@@ -541,7 +541,7 @@ class MainActivity : Activity() {
             }
         )
         telegramCard.addView(
-            text("@Scho0lWidget", 14f, accent(), true).apply {
+            text("@Scho0lWidget", 14f, mutedColor, true).apply {
                 gravity = Gravity.CENTER
                 isClickable = true
                 isFocusable = true
