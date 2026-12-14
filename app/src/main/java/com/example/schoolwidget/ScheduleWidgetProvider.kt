@@ -227,6 +227,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
             if (restMode) {
                 views.setTextViewText(R.id.rest_message, "ОТДЫХ!!")
+                val restEmojis = context.getSharedPreferences("school_theme", Context.MODE_PRIVATE)
+                    .getString("rest_emojis", "😎 🎉 🥳 🤩 🍕 💤")
+                    .orEmpty().trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+                val splitAt = (restEmojis.size + 1) / 2
+                views.setTextViewText(R.id.rest_emojis_top, restEmojis.take(splitAt).joinToString(" "))
+                views.setTextViewText(R.id.rest_emojis_bottom, restEmojis.drop(splitAt).joinToString(" "))
             } else if (choice == null) {
 
                 views.setTextViewText(R.id.label_next, "РАСПИСАНИЕ")
