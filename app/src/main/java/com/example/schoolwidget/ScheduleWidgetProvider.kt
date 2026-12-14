@@ -166,7 +166,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val week = ScheduleData.getWeek(context)
             val choice = findNextChoice(context, today, now)
 
-            applyTheme(context, views, width, height)
+            applyTheme(context, views, width, height, compact)
 
             views.setTextViewText(
                 R.id.widget_date,
@@ -386,7 +386,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             context: Context,
             views: RemoteViews,
             widthDp: Int,
-            heightDp: Int
+            heightDp: Int,
+            compact: Boolean
         ) {
 
             val prefs = context.getSharedPreferences(
@@ -449,13 +450,17 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 context, views, R.id.panel_upcoming, R.id.bg_upcoming,
                 panel, rightWidth, cardHeight, 17f
             )
-            paintSurface(
-                context, views, R.id.homework, 0,
-                panel, safeWidth - 10, 32, 17f
-            )
+            if (compact) {
+                // The compact layout uses plain XML backgrounds, so recolor
+                // each surface directly instead of only recoloring its labels.
+                views.setInt(R.id.widget_root, "setBackgroundColor", bg)
+                views.setInt(R.id.panel_next, "setBackgroundColor", panel)
+                views.setInt(R.id.panel_upcoming, "setBackgroundColor", panel)
+            }
 
-            // Keep the room chip's rounded XML background. Avoid dynamic
-            // setBackgroundTintList reflection through RemoteViews.
+            // Recolor the homework strip and room chip in both widget sizes.
+            views.setInt(R.id.homework, "setBackgroundColor", panel)
+            views.setInt(R.id.room_chip, "setBackgroundColor", chip)
 
             views.setTextColor(R.id.widget_date, onBg)
             views.setTextColor(R.id.widget_title, onBg)
