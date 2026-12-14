@@ -1,6 +1,7 @@
 package com.example.schoolwidget
 
 import android.app.PendingIntent
+import android.app.AlarmManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -12,6 +13,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import java.time.DayOfWeek
@@ -20,6 +22,11 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 class ScheduleWidgetProvider : AppWidgetProvider() {
+
+    companion object {
+        private const val ACTION_WIDGET_TICK = "com.example.schoolwidget.WIDGET_TICK"
+    }
+
 
     override fun onUpdate(
         context: Context,
@@ -45,7 +52,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_DATE_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_BOOT_COMPLETED -> refresh(context)
+            Intent.ACTION_BOOT_COMPLETED,
+            ACTION_WIDGET_TICK -> refresh(context)
         }
     }
 
@@ -53,6 +61,23 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
         private val dateFormat =
             DateTimeFormatter.ofPattern("dd.MM.yyyy")
+
+        private fun scheduleMinuteRefresh(context: Context) {
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val intent = Intent(context, ScheduleWidgetProvider::class.java).apply {
+                action = ACTION_WIDGET_TICK
+            }
+            val pending = PendingIntent.getBroadcast(
+                context, 731, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            alarm.setInexactRepeating(
+                AlarmManager.ELAPSED_REALTIME,
+                SystemClock.elapsedRealtime() + 60_000L,
+                60_000L,
+                pending
+            )
+        }
 
         private data class LessonChoice(
             val day: DayOfWeek,
@@ -62,6 +87,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         )
 
         fun refresh(context: Context) {
+            scheduleMinuteRefresh(context)
             val manager = AppWidgetManager.getInstance(context)
 
             val ids = manager.getAppWidgetIds(
@@ -225,9 +251,23 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     lesson.timeLabel
                 )
 
+                val countdownLabel = when {
+                    choice.active -> {
+                        val minutes = java.time.Duration.between(now, lesson.endTime)
+                            .toMinutes().coerceAtLeast(0)
+                        "До конца: $minutes мин"
+                    }
+                    choice.day == today.dayOfWeek -> {
+                        val minutes = java.time.Duration.between(now, lesson.startTime)
+                            .toMinutes().coerceAtLeast(0)
+                        "Через $minutes мин"
+                    }
+                    else -> dayLabel
+                }
+
                 views.setTextViewText(
                     R.id.day_label,
-                    dayLabel
+                    countdownLabel
                 )
 
                 val dayLessons = week[choice.day].orEmpty()
@@ -414,6 +454,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 "brightness",
                 100
             ).coerceIn(35, 100)
+            val opacity = prefs.getInt("widget_opacity", 100).coerceIn(20, 100)
             val cornerRadius = prefs.getInt("corner_radius", 18).coerceIn(0, 30).toFloat()
 
             fun adjust(color: Int): Int {
@@ -426,12 +467,17 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 )
             }
 
-            val bg = adjust(background)
-            val panel = adjust(cards)
+            fun applyOpacity(color: Int): Int =
+                Color.argb(opacity * 255 / 100, Color.red(color), Color.green(color), Color.blue(color))
+
+            val bgOpaque = adjust(background)
+            val panelOpaque = adjust(cards)
+            val bg = applyOpacity(bgOpaque)
+            val panel = applyOpacity(panelOpaque)
             val accentColor = adjust(accent)
-            val chip = chipColor(panel)
-            val ink = contrast(panel)
-            val onBg = contrast(bg)
+            val chip = applyOpacity(chipColor(panelOpaque))
+            val ink = contrast(panelOpaque)
+            val onBg = contrast(bgOpaque)
 
             val safeWidth = if (widthDp > 0) widthDp else 280
             val safeHeight = if (heightDp > 0) heightDp else 140
