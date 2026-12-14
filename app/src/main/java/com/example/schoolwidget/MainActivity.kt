@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.res.ColorStateList
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -294,6 +295,30 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun opaqueGlass(color: Int, radius: Int): GradientDrawable {
+        return GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                Color.rgb(
+                    (Color.red(color) + 8).coerceAtMost(255),
+                    (Color.green(color) + 8).coerceAtMost(255),
+                    (Color.blue(color) + 8).coerceAtMost(255)
+                ),
+                color
+            )
+        ).apply {
+            cornerRadius = dp(radius).toFloat()
+            setStroke(dp(1), Color.argb(90, 255, 255, 255))
+        }
+    }
+
+    private fun styleSeekBar(seekBar: SeekBar) {
+        val tint = ColorStateList.valueOf(accent())
+        seekBar.progressTintList = tint
+        seekBar.thumbTintList = tint
+        seekBar.progressBackgroundTintList = ColorStateList.valueOf(mutedColor)
+    }
+
     private fun makeButton(
         title: String,
         color: Int = card(),
@@ -333,11 +358,14 @@ class MainActivity : Activity() {
     private fun showAppSettings() {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(4))
+            setPadding(dp(20), dp(18), dp(20), dp(16))
+            background = opaqueGlass(card(), 26)
         }
-        content.addView(text(if (appLanguage == "ru") "Тема приложения" else "App theme", 14f, contrastColor(bg()), true))
+        content.addView(text(if (appLanguage == "ru") "Настройки" else "Settings", 22f, contrastColor(card()), true))
+        addSpace(content, 14)
+        content.addView(text(if (appLanguage == "ru") "Тема приложения" else "App theme", 14f, mutedColor, true))
         val themes = arrayOf(if (appLanguage == "ru") "Светлая" else "Light", if (appLanguage == "ru") "Тёмная" else "Dark")
-        content.addView(makeButton(if (appTheme == "light") "☀  ${themes[0]}" else "☀  ${themes[0]}", card(), contrastColor(card())) {
+        content.addView(makeButton("☀  ${themes[0]}", card(), contrastColor(card())) {
             appTheme = "light"
             prefs.edit().putString("app_theme", appTheme).apply()
             render()
@@ -349,35 +377,28 @@ class MainActivity : Activity() {
             render()
         }.apply { setPadding(dp(12), dp(10), dp(12), dp(10)) })
         addSpace(content, 14)
-        content.addView(text(if (appLanguage == "ru") "Обновление таймера" else "Timer updates", 14f, contrastColor(bg()), true))
+        content.addView(text(if (appLanguage == "ru") "Обновление таймера" else "Timer updates", 14f, mutedColor, true))
         addSpace(content, 6)
         content.addView(makeButton(
             if (appLanguage == "ru") "◷  Включить точное обновление" else "◷  Enable precise updates",
-            card(),
-            contrastColor(card())
-        ) {
-            requestExactAlarmAccessIfNeeded()
-        })
+            card(), contrastColor(card())
+        ) { requestExactAlarmAccessIfNeeded() })
         addSpace(content, 14)
-        content.addView(text(if (appLanguage == "ru") "Скорость анимации" else "Animation speed", 14f, contrastColor(bg()), true))
+        content.addView(text(if (appLanguage == "ru") "Скорость анимации" else "Animation speed", 14f, mutedColor, true))
         val speedLabel = text(
             if (appLanguage == "ru") "Скорость падения: $animationSpeed%" else "Drop speed: $animationSpeed%",
-            13f,
-            mutedColor
+            13f, contrastColor(card())
         ).apply { setPadding(0, dp(5), 0, dp(4)) }
         content.addView(speedLabel)
         val speedBar = SeekBar(this).apply {
+            styleSeekBar(this)
             max = 150
             progress = animationSpeed - 50
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                     if (!fromUser) return
                     animationSpeed = progress + 50
-                    speedLabel.text = if (appLanguage == "ru") {
-                        "Скорость падения: $animationSpeed%"
-                    } else {
-                        "Drop speed: $animationSpeed%"
-                    }
+                    speedLabel.text = if (appLanguage == "ru") "Скорость падения: $animationSpeed%" else "Drop speed: $animationSpeed%"
                     prefs.edit().putInt("animation_speed", animationSpeed).apply()
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {}
@@ -386,7 +407,7 @@ class MainActivity : Activity() {
         }
         content.addView(speedBar)
         addSpace(content, 12)
-        content.addView(text(if (appLanguage == "ru") "Язык приложения" else "App language", 14f, contrastColor(bg()), true))
+        content.addView(text(if (appLanguage == "ru") "Язык приложения" else "App language", 14f, mutedColor, true))
         addSpace(content, 6)
         content.addView(makeButton("Русский", card(), contrastColor(card())) {
             appLanguage = "ru"
@@ -399,11 +420,20 @@ class MainActivity : Activity() {
             prefs.edit().putString("app_language", appLanguage).apply()
             render()
         })
-        AlertDialog.Builder(this)
-            .setTitle(if (appLanguage == "ru") "Настройки" else "Settings")
-            .setView(content)
-            .setNegativeButton(if (appLanguage == "ru") "Закрыть" else "Close", null)
-            .show()
+        addSpace(content, 10)
+        content.addView(makeButton(if (appLanguage == "ru") "Закрыть" else "Close", accent(), contrastColor(accent())) { })
+        val dialog = AlertDialog.Builder(this).setView(content).create()
+        content.getChildAt(content.childCount - 1).setOnClickListener { dialog.dismiss() }
+        dialog.show()
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setDimAmount(0.92f)
+            addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setLayout(
+                (resources.displayMetrics.widthPixels - dp(28)).coerceAtLeast(dp(280)),
+                android.view.WindowManager.LayoutParams.WRAP_CONTENT
+            )
+        }
     }
 
     private fun render() {
@@ -1203,6 +1233,7 @@ class MainActivity : Activity() {
         page.addView(brightnessLabel)
 
         val brightnessBar = SeekBar(this).apply {
+            styleSeekBar(this)
             max = 65
             progress = brightness - 35
 
@@ -1236,6 +1267,7 @@ class MainActivity : Activity() {
         page.addView(opacityLabel)
 
         val opacityBar = SeekBar(this).apply {
+            styleSeekBar(this)
             max = 80
             progress = widgetOpacity - 20
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -1264,6 +1296,7 @@ class MainActivity : Activity() {
         page.addView(radiusLabel)
 
         val radiusBar = SeekBar(this).apply {
+            styleSeekBar(this)
             max = 30
             progress = cornerRadius
             setOnSeekBarChangeListener(
@@ -1338,6 +1371,7 @@ class MainActivity : Activity() {
             )
 
             val seek = SeekBar(this).apply {
+                styleSeekBar(this)
                 max = if (index == 0) 360 else 100
                 progress = when (index) {
                     0 -> hsv[0].toInt()
