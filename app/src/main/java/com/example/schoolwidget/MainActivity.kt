@@ -69,16 +69,60 @@ class MainActivity : Activity() {
         val alarm = getSystemService(ALARM_SERVICE) as android.app.AlarmManager
         if (alarm.canScheduleExactAlarms()) return
 
-        AlertDialog.Builder(this)
-            .setTitle(if (appLanguage == "ru") "Точное обновление таймера" else "Precise timer updates")
-            .setMessage(
-                if (appLanguage == "ru") {
-                    "Чтобы таймер виджета обновлялся каждые 30 секунд, разреши приложению точные будильники в настройках Android."
-                } else {
-                    "To refresh the widget timer every 30 seconds, allow exact alarms for this app in Android settings."
-                }
+        val isRu = appLanguage == "ru"
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(22), dp(22), dp(18))
+            background = rounded(card(), 26)
+        }
+
+        val icon = TextView(this).apply {
+            text = "◷"
+            textSize = 30f
+            gravity = Gravity.CENTER
+            setTextColor(accent())
+            background = rounded(
+                if (appTheme == "light") Color.rgb(235, 239, 249)
+                else Color.rgb(54, 49, 70),
+                18
             )
-            .setPositiveButton(if (appLanguage == "ru") "Открыть настройки" else "Open settings") { _, _ ->
+        }
+        content.addView(icon, LinearLayout.LayoutParams(dp(58), dp(58)))
+        addSpace(content, 16)
+
+        content.addView(
+            text(
+                if (isRu) "Точное обновление таймера" else "Precise timer updates",
+                20f,
+                contrastColor(card()),
+                true
+            )
+        )
+        addSpace(content, 9)
+        content.addView(
+            text(
+                if (isRu) {
+                    "Чтобы таймер виджета обновлялся каждые 30 секунд, разреши точные будильники для School Widget."
+                } else {
+                    "To refresh the widget timer every 30 seconds, allow exact alarms for School Widget."
+                },
+                14f,
+                mutedColor
+            )
+        )
+        addSpace(content, 20)
+
+        val dialog = AlertDialog.Builder(this)
+            .setView(content)
+            .create()
+
+        content.addView(
+            makeButton(
+                if (isRu) "Открыть настройки" else "Open settings",
+                accent(),
+                if (appTheme == "light") Color.WHITE else Color.rgb(25, 22, 32)
+            ) {
+                dialog.dismiss()
                 try {
                     startActivity(
                         Intent(
@@ -87,11 +131,28 @@ class MainActivity : Activity() {
                         )
                     )
                 } catch (_: Exception) {
-                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:$packageName")
+                        )
+                    )
                 }
+            },
+        )
+        addSpace(content, 8)
+        content.addView(
+            makeButton(
+                if (isRu) "Позже" else "Later",
+                card(),
+                contrastColor(card())
+            ) {
+                dialog.dismiss()
             }
-            .setNegativeButton(if (appLanguage == "ru") "Позже" else "Later", null)
-            .show()
+        )
+
+        dialog.show()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
     }
 
     private fun dp(value: Int): Int =
