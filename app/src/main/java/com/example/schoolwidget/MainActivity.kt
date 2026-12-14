@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Intent
+import android.net.Uri
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -129,9 +131,16 @@ class MainActivity : Activity() {
     }
 
     private fun rounded(color: Int, radius: Int = 20): GradientDrawable {
-        return GradientDrawable().apply {
-            setColor(color)
+        // Glass-эффект применяется только к интерфейсу приложения, не к RemoteViews виджета.
+        return GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                Color.argb(238, Color.red(color), Color.green(color), Color.blue(color)),
+                Color.argb(218, Color.red(color), Color.green(color), Color.blue(color))
+            )
+        ).apply {
             cornerRadius = dp(radius).toFloat()
+            setStroke(dp(1), Color.argb(52, 255, 255, 255))
         }
     }
 
@@ -200,7 +209,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(5), dp(5), dp(5), dp(5))
-            setBackgroundColor(card())
+            background = rounded(card(), 22)
         }
 
         root.addView(
@@ -218,6 +227,7 @@ class MainActivity : Activity() {
             1 -> showSchedule()
             2 -> showHomework()
             3 -> showAppearance()
+            4 -> showTelegram()
         }
 
         renderNavigation()
@@ -226,8 +236,8 @@ class MainActivity : Activity() {
     private fun renderNavigation() {
         navigation.removeAllViews()
 
-        val icons = listOf("⌂", "▦", "✓", "◉")
-        val names = listOf("Главная", "Расписание", "ДЗ", "Оформление")
+        val icons = listOf("⌂", "▦", "✓", "◉", "✈")
+        val names = listOf("Главная", "Расписание", "ДЗ", "Оформление", "ТГК")
 
         names.forEachIndexed { index, name ->
             val selected = selectedTab == index
@@ -407,6 +417,51 @@ class MainActivity : Activity() {
                     .setInterpolator(DecelerateInterpolator())
                     .start()
             }
+        }
+    }
+
+    // TELEGRAM
+
+    private fun showTelegram() {
+        page.addView(text("ТГК", 27f, contrastColor(bg()), true))
+        page.addView(
+            text("Наш Telegram-канал School Widget", 14f, mutedColor).apply {
+                setPadding(0, dp(7), 0, dp(22))
+            }
+        )
+
+        val channelCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(22), dp(28), dp(22), dp(28))
+            background = rounded(card(), 24)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { openTelegramChannel() }
+        }
+        channelCard.addView(text("✈", 54f, accent(), true).apply {
+            gravity = Gravity.CENTER
+        })
+        channelCard.addView(text("Перейти в Telegram", 17f, contrastColor(card()), true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, dp(6))
+        })
+        channelCard.addView(text("Нажми на самолётик, чтобы открыть канал", 12f, mutedColor).apply {
+            gravity = Gravity.CENTER
+        })
+        addCard(page, channelCard, 14)
+
+        addCard(page, makeButton("✈  Открыть Telegram-канал", accent(), contrastColor(accent())) {
+            openTelegramChannel()
+        }, 12)
+    }
+
+    private fun openTelegramChannel() {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/schoolwidgets"))
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Не удалось открыть Telegram", Toast.LENGTH_SHORT).show()
         }
     }
 
