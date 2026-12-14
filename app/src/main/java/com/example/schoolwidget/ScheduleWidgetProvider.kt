@@ -59,6 +59,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
     companion object {
 
+        private const val ACTION_WIDGET_TICK = "com.example.schoolwidget.WIDGET_TICK"
+
         private val dateFormat =
             DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
