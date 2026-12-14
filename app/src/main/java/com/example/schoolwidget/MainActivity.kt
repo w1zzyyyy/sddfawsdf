@@ -411,7 +411,7 @@ class MainActivity : Activity() {
         content.addView(text(if (appLanguage == "ru") "Скорость анимации" else "Animation speed", 14f, mutedColor, true))
         val speedValues = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
         val speedLabel = text(
-            if (appLanguage == "ru") "Скорость падения: ${animationSpeed}x (2x — быстрее)" else "Drop speed: ${animationSpeed}x (2x — faster)",
+            if (appLanguage == "ru") "Скорость падения: ${animationSpeed}x" else "Drop speed: ${animationSpeed}x",
             13f, contrastColor(card())
         ).apply { setPadding(0, dp(5), 0, dp(4)) }
         content.addView(speedLabel)
@@ -424,7 +424,7 @@ class MainActivity : Activity() {
                     if (!fromUser) return
                     animationSpeed = speedValues[progress]
                     val speedText = if (animationSpeed % 1f == 0f) animationSpeed.toInt().toString() else animationSpeed.toString()
-                    speedLabel.text = if (appLanguage == "ru") "Скорость падения: ${speedText}x (2x — быстрее)" else "Drop speed: ${speedText}x (2x — faster)"
+                    speedLabel.text = if (appLanguage == "ru") "Скорость падения: ${speedText}x" else "Drop speed: ${speedText}x"
                     prefs.edit().putInt("animation_speed_index", progress).apply()
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {}
