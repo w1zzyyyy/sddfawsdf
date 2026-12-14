@@ -212,7 +212,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
             val week = ScheduleData.getWeek(context)
             val choice = findNextChoice(context, today, now)
-            val restMode = choice == null || choice.day != today.dayOfWeek
+            val restEnabled = context.getSharedPreferences("school_theme", Context.MODE_PRIVATE)
+                .getBoolean("rest_mode_enabled", true)
+            val restMode = restEnabled && (choice == null || choice.day != today.dayOfWeek)
 
             applyTheme(context, views, width, height, compact)
             views.setViewVisibility(R.id.widget_content, if (restMode) View.GONE else View.VISIBLE)
