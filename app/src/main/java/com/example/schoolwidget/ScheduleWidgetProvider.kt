@@ -505,20 +505,26 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             fun applyOpacity(color: Int): Int =
                 Color.argb(opacity * 255 / 100, Color.red(color), Color.green(color), Color.blue(color))
 
-            fun applySurfaceOpacity(color: Int): Int =
-                Color.argb(
-                    Color.alpha(color) * surfaceOpacity / 100,
-                    Color.red(color), Color.green(color), Color.blue(color)
-                )
 
             val bgOpaque = adjust(background)
             val panelOpaque = adjust(cards)
             val bg = applyOpacity(bgOpaque)
-            val panel = applySurfaceOpacity(applyOpacity(panelOpaque))
+            val panel = applyOpacity(panelOpaque)
             val accentColor = adjust(accent)
-            val chip = applySurfaceOpacity(applyOpacity(chipColor(panelOpaque)))
+            val chip = applyOpacity(chipColor(panelOpaque))
             val ink = contrast(panelOpaque)
             val onBg = contrast(bgOpaque)
+
+            val contentOpacityIds = intArrayOf(
+                R.id.widget_title, R.id.widget_date, R.id.label_next,
+                R.id.label_further, R.id.next_subject, R.id.next_time,
+                R.id.room_chip, R.id.upcoming_list, R.id.day_label,
+                R.id.homework, R.id.rest_message, R.id.rest_emojis_top,
+                R.id.rest_emojis_bottom
+            )
+            contentOpacityIds.forEach { viewId ->
+                views.setFloat(viewId, "setAlpha", contentOpacity)
+            }
 
             val safeWidth = if (widthDp > 0) widthDp else 280
             val safeHeight = if (heightDp > 0) heightDp else 140
