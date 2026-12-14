@@ -60,6 +60,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         private val dateFormat =
             DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
+        private const val WIDGET_REFRESH_INTERVAL = 30_000L
+
         private fun scheduleMinuteRefresh(context: Context) {
             val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val intent = Intent(context, ScheduleWidgetProvider::class.java).apply {
@@ -69,12 +71,33 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 context, 731, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            alarm.setInexactRepeating(
-                AlarmManager.ELAPSED_REALTIME,
-                SystemClock.elapsedRealtime() + 60_000L,
-                60_000L,
-                pending
-            )
+            val triggerAt = SystemClock.elapsedRealtime() + WIDGET_REFRESH_INTERVAL
+
+            // Use an exact alarm when Android allows it. Otherwise keep a
+            // 30-second best-effort alarm without prompting the user.
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S ||
+                alarm.canScheduleExactAlarms()
+            ) {
+                try {
+                    alarm.setExactAndAllowWhileIdle(
+                        AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                        triggerAt,
+                        pending
+                    )
+                } catch (_: SecurityException) {
+                    alarm.setAndAllowWhileIdle(
+                        AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                        triggerAt,
+                        pending
+                    )
+                }
+            } else {
+                alarm.setAndAllowWhileIdle(
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    triggerAt,
+                    pending
+                )
+            }
         }
 
         private data class LessonChoice(
