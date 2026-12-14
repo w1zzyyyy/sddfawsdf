@@ -1,161 +1,220 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@drawable/liquid_widget_bg"
-    android:padding="7dp">
+    android:clipToOutline="true">
+
+    <ImageView
+        android:id="@+id/bg_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingStart="5dp"
-        android:paddingEnd="5dp">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="School Widget"
-            android:textColor="#E1E7F0"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/widget_date"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="12.10.2026"
-            android:textColor="#B5C0D0"
-            android:textSize="11sp" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="6dp"
-        android:orientation="horizontal">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="7dp">
 
         <LinearLayout
-            android:id="@+id/panel_next"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1.1"
-            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:background="@drawable/liquid_panel_bg"
-            android:padding="7dp">
+            android:paddingStart="5dp"
+            android:paddingEnd="5dp">
 
             <TextView
-                android:id="@+id/label_next"
-                android:layout_width="match_parent"
+                android:id="@+id/widget_title"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="СЛЕДУЮЩИЙ УРОК"
-                android:textColor="#B9C7D9"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:maxLines="1" />
-
-            <TextView
-                android:id="@+id/next_subject"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="История"
-                android:textColor="#FFFFFF"
-                android:textSize="20sp"
-                android:textStyle="bold"
-                android:ellipsize="end"
-                android:maxLines="1" />
-
-            <TextView
-                android:id="@+id/next_time"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="9:20–10:05"
-                android:textColor="#C4CFDF"
-                android:textSize="14sp" />
-
-            <TextView
-                android:id="@+id/room_chip"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:background="@drawable/liquid_chip_bg"
-                android:paddingStart="9dp"
-                android:paddingEnd="9dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp"
-                android:text="кб:222"
-                android:textColor="#FFFFFF"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/panel_upcoming"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1.0"
-            android:layout_marginStart="6dp"
-            android:orientation="vertical"
-            android:gravity="center_vertical"
-            android:background="@drawable/liquid_panel_bg"
-            android:padding="7dp">
-
-            <TextView
-                android:id="@+id/label_further"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="ДАЛЬШЕ"
-                android:textColor="#B9C7D9"
-                android:textSize="11sp"
+                android:layout_weight="1"
+                android:text="School Widget"
+                android:textColor="#E1E7F0"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/upcoming_list"
-                android:layout_width="match_parent"
+                android:id="@+id/widget_date"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Физика · 10:15"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp"
-                android:ellipsize="end"
-                android:maxLines="3" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginBottom="5dp"
-                android:background="#566477"
-                android:text="" />
-
-            <TextView
-                android:id="@+id/day_label"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Сегодня"
+                android:text="12.10.2026"
                 android:textColor="#B5C0D0"
                 android:textSize="11sp" />
         </LinearLayout>
-    </LinearLayout>
 
-    <TextView
-        android:id="@+id/homework"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:background="@drawable/liquid_panel_bg"
-        android:padding="7dp"
-        android:text="📝 ДЗ: нажми, чтобы добавить"
-        android:textColor="#D5DFEC"
-        android:textSize="12sp"
-        android:ellipsize="end"
-        android:maxLines="1" />
-</LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="6dp"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/panel_next"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1.1">
+
+                <ImageView
+                    android:id="@+id/bg_next"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@null"
+                    android:scaleType="fitXY" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:gravity="center_vertical"
+                    android:padding="7dp">
+
+                    <TextView
+                        android:id="@+id/label_next"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="СЛЕДУЮЩИЙ УРОК"
+                        android:textColor="#B9C7D9"
+                        android:textSize="10sp"
+                        android:textStyle="bold"
+                        android:maxLines="1" />
+
+                    <TextView
+                        android:id="@+id/next_subject"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="История"
+                        android:textColor="#FFFFFF"
+                        android:textSize="20sp"
+                        android:textStyle="bold"
+                        android:ellipsize="end"
+                        android:maxLines="1" />
+
+                    <TextView
+                        android:id="@+id/next_time"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="9:20–10:05"
+                        android:textColor="#C4CFDF"
+                        android:textSize="14sp" />
+
+                    <FrameLayout
+                        android:id="@+id/room_chip_surface"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp">
+
+                        <ImageView
+                            android:id="@+id/bg_chip"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@null"
+                            android:scaleType="fitXY" />
+
+                        <TextView
+                            android:id="@+id/room_chip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:paddingStart="9dp"
+                            android:paddingEnd="9dp"
+                            android:paddingTop="2dp"
+                            android:paddingBottom="2dp"
+                            android:text="кб:222"
+                            android:textColor="#FFFFFF"
+                            android:textSize="11sp" />
+                    </FrameLayout>
+                </LinearLayout>
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/panel_upcoming"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1.0"
+                android:layout_marginStart="6dp">
+
+                <ImageView
+                    android:id="@+id/bg_upcoming"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@null"
+                    android:scaleType="fitXY" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="vertical"
+                    android:gravity="center_vertical"
+                    android:padding="7dp">
+
+                    <TextView
+                        android:id="@+id/label_further"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="ДАЛЬШЕ"
+                        android:textColor="#B9C7D9"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/upcoming_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Физика · 10:15"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15sp"
+                        android:ellipsize="end"
+                        android:maxLines="3" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="5dp"
+                        android:background="#566477"
+                        android:text="" />
+
+                    <TextView
+                        android:id="@+id/day_label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Сегодня"
+                        android:textColor="#B5C0D0"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/homework_surface"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp">
+
+            <ImageView
+                android:id="@+id/bg_homework"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:scaleType="fitXY" />
+
+            <TextView
+                android:id="@+id/homework"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="7dp"
+                android:text="📝 ДЗ: нажми, чтобы добавить"
+                android:textColor="#D5DFEC"
+                android:textSize="12sp"
+                android:ellipsize="end"
+                android:maxLines="1" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>
