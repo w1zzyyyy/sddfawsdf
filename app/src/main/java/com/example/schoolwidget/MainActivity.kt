@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     private var cornerRadius = 18
 
     private var widgetOpacity = 100
+    private var animationSpeed = 100
     private var appTheme = "dark"
     private var appLanguage = "ru"
 
@@ -186,6 +187,7 @@ class MainActivity : Activity() {
         brightness = prefs.getInt("brightness", 100)
         cornerRadius = prefs.getInt("corner_radius", 18).coerceIn(0, 30)
         widgetOpacity = prefs.getInt("widget_opacity", 100).coerceIn(20, 100)
+        animationSpeed = prefs.getInt("animation_speed", 100).coerceIn(50, 200)
     }
 
     private fun saveTheme() {
@@ -357,6 +359,33 @@ class MainActivity : Activity() {
             requestExactAlarmAccessIfNeeded()
         })
         addSpace(content, 14)
+        content.addView(text(if (appLanguage == "ru") "Скорость анимации" else "Animation speed", 14f, contrastColor(bg()), true))
+        val speedLabel = text(
+            if (appLanguage == "ru") "Скорость падения: $animationSpeed%" else "Drop speed: $animationSpeed%",
+            13f,
+            mutedColor
+        ).apply { setPadding(0, dp(5), 0, dp(4)) }
+        content.addView(speedLabel)
+        val speedBar = SeekBar(this).apply {
+            max = 150
+            progress = animationSpeed - 50
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (!fromUser) return
+                    animationSpeed = progress + 50
+                    speedLabel.text = if (appLanguage == "ru") {
+                        "Скорость падения: $animationSpeed%"
+                    } else {
+                        "Drop speed: $animationSpeed%"
+                    }
+                    prefs.edit().putInt("animation_speed", animationSpeed).apply()
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+            })
+        }
+        content.addView(speedBar)
+        addSpace(content, 12)
         content.addView(text(if (appLanguage == "ru") "Язык приложения" else "App language", 14f, contrastColor(bg()), true))
         addSpace(content, 6)
         content.addView(makeButton("Русский", card(), contrastColor(card())) {
@@ -452,7 +481,27 @@ class MainActivity : Activity() {
             3 -> showAppearance()
         }
 
+        if (selectedTab != 0) animatePageContent()
         renderNavigation()
+    }
+
+    private fun animatePageContent() {
+        val durationScale = animationSpeed / 100f
+        val baseDuration = (920L * durationScale).toLong().coerceAtLeast(180L)
+        val baseDelay = (200L * durationScale).toLong()
+        val children = (1 until page.childCount).map { page.getChildAt(it) }
+
+        children.forEachIndexed { index, view ->
+            view.alpha = 0f
+            view.translationY = -dp(34).toFloat()
+            view.animate()
+                .translationY(0f)
+                .alpha(1f)
+                .setStartDelay(baseDelay * index)
+                .setDuration(baseDuration)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
+        }
     }
 
     private fun renderNavigation() {
