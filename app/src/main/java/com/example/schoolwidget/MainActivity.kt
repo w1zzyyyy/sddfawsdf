@@ -269,7 +269,7 @@ class MainActivity : Activity() {
             "РУЧНАЯ НАСТРОЙКА" to "CUSTOMIZE",
             "Яркость:" to "Brightness:",
             "Прозрачность виджета:" to "Widget background opacity:",
-            "Прозрачность фонов карточек:" to "Text and icons opacity:",
+            "Прозрачность фонов карточек:" to "Card backgrounds opacity:",
             "Скругление углов:" to "Corner radius:",
             "Сбросить оформление" to "Reset appearance",
             "Фон" to "Background", "Карточки" to "Cards", "Акцент" to "Accent",
@@ -1415,7 +1415,7 @@ class MainActivity : Activity() {
         page.addView(opacityBar)
 
         val contentOpacityLabel = text(
-            "Прозрачность фонов карточек: $widgetSurfaceOpacity%",
+            "${tr("Прозрачность фонов карточек:")} $widgetSurfaceOpacity%",
             14f, contrastColor(bg()), true
         ).apply { setPadding(0, dp(12), 0, dp(5)) }
         page.addView(contentOpacityLabel)
@@ -1428,7 +1428,7 @@ class MainActivity : Activity() {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                     if (!fromUser) return
                     widgetSurfaceOpacity = progress + 20
-                    contentOpacityLabel.text = "Прозрачность фонов карточек: $widgetSurfaceOpacity%"
+                    contentOpacityLabel.text = "${tr("Прозрачность фонов карточек:")} $widgetSurfaceOpacity%"
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) {}
                 override fun onStopTrackingTouch(seekBar: SeekBar?) {
