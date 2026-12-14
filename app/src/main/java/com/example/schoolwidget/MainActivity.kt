@@ -33,6 +33,7 @@ class MainActivity : Activity() {
     private var cardColor = Color.rgb(37, 46, 59)
     private var accentColor = Color.rgb(174, 187, 208)
     private var brightness = 100
+    private var cornerRadius = 18
 
     private val mutedColor = Color.rgb(181, 192, 208)
 
@@ -66,6 +67,7 @@ class MainActivity : Activity() {
         )
 
         brightness = prefs.getInt("brightness", 100)
+        cornerRadius = prefs.getInt("corner_radius", 18).coerceIn(0, 30)
     }
 
     private fun saveTheme() {
@@ -74,6 +76,7 @@ class MainActivity : Activity() {
             .putInt("cards", cardColor)
             .putInt("accent", accentColor)
             .putInt("brightness", brightness)
+            .putInt("corner_radius", cornerRadius)
             .apply()
 
         ScheduleWidgetProvider.refresh(this)
@@ -743,6 +746,42 @@ class MainActivity : Activity() {
 
         page.addView(brightnessBar)
 
+        val radiusLabel = text(
+            "Скругление углов: $cornerRadius",
+            14f,
+            contrastColor(bg()),
+            true
+        ).apply {
+            setPadding(0, dp(16), 0, dp(5))
+        }
+        page.addView(radiusLabel)
+
+        val radiusBar = SeekBar(this).apply {
+            max = 30
+            progress = cornerRadius
+            setOnSeekBarChangeListener(
+                object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(
+                        seekBar: SeekBar?,
+                        progress: Int,
+                        fromUser: Boolean
+                    ) {
+                        if (!fromUser) return
+                        cornerRadius = progress
+                        radiusLabel.text = "Скругление углов: $cornerRadius"
+                    }
+
+                    override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+
+                    override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                        saveTheme()
+                        render()
+                    }
+                }
+            )
+        }
+        page.addView(radiusBar)
+
         addSpace(page, 10)
 
         addCard(
@@ -752,6 +791,7 @@ class MainActivity : Activity() {
                 cardColor = Color.rgb(37, 46, 59)
                 accentColor = Color.rgb(174, 187, 208)
                 brightness = 100
+                cornerRadius = 18
                 saveTheme()
                 render()
             }
