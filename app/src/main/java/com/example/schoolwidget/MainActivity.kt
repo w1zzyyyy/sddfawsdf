@@ -13,6 +13,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.EditText
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -34,6 +35,8 @@ class MainActivity : Activity() {
     private var accentColor = Color.rgb(174, 187, 208)
     private var brightness = 100
     private var cornerRadius = 18
+
+    private var widgetOpacity = 100
 
     private val mutedColor = Color.rgb(181, 192, 208)
 
@@ -68,6 +71,7 @@ class MainActivity : Activity() {
 
         brightness = prefs.getInt("brightness", 100)
         cornerRadius = prefs.getInt("corner_radius", 18).coerceIn(0, 30)
+        widgetOpacity = prefs.getInt("widget_opacity", 100).coerceIn(20, 100)
     }
 
     private fun saveTheme() {
@@ -77,6 +81,7 @@ class MainActivity : Activity() {
             .putInt("accent", accentColor)
             .putInt("brightness", brightness)
             .putInt("corner_radius", cornerRadius)
+            .putInt("widget_opacity", widgetOpacity)
             .apply()
 
         ScheduleWidgetProvider.refresh(this)
@@ -211,7 +216,8 @@ class MainActivity : Activity() {
         when (selectedTab) {
             0 -> showHome()
             1 -> showSchedule()
-            2 -> showAppearance()
+            2 -> showHomework()
+            3 -> showAppearance()
         }
 
         renderNavigation()
@@ -220,8 +226,8 @@ class MainActivity : Activity() {
     private fun renderNavigation() {
         navigation.removeAllViews()
 
-        val icons = listOf("⌂", "▦", "◉")
-        val names = listOf("Главная", "Расписание", "Оформление")
+        val icons = listOf("⌂", "▦", "✓", "◉")
+        val names = listOf("Главная", "Расписание", "ДЗ", "Оформление")
 
         names.forEachIndexed { index, name ->
             val selected = selectedTab == index
@@ -634,6 +640,136 @@ class MainActivity : Activity() {
             .show()
     }
 
+
+    // ДОМАШНИЕ ЗАДАНИЯ
+
+    private fun showHomework() {
+        page.addView(text("Домашние задания", 25f, contrastColor(bg()), true))
+        page.addView(text(
+            "Нажми на урок, чтобы добавить задание или отметить его выполненным.",
+            13f, mutedColor
+        ).apply { setPadding(0, dp(6), 0, dp(16)) })
+
+        val homeworkPrefs = getSharedPreferences("homework", MODE_PRIVATE)
+        var total = 0
+        var completed = 0
+
+        ScheduleData.orderedDays.forEach { day ->
+            val lessons = ScheduleData.getWeek(this)[day].orEmpty()
+            val entries = lessons.mapIndexedNotNull { index, lesson ->
+                if (lesson.subject.isBlank()) null else {
+                    val key = ScheduleData.homeworkKey(day, index)
+                    val value = homeworkPrefs.getString(key, "").orEmpty()
+                    if (value.isBlank()) null else Triple(index, lesson, value)
+                }
+            }
+            if (entries.isNotEmpty()) {
+                page.addView(text(dayName(day).uppercase(), 13f, accent(), true)
+                    .apply { setPadding(0, dp(12), 0, dp(7)) })
+                entries.forEach { (index, lesson, value) ->
+                    val key = ScheduleData.homeworkKey(day, index)
+                    val done = homeworkPrefs.getBoolean("done_$key", false)
+                    total++
+                    if (done) completed++
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(12), dp(10), dp(8), dp(10))
+                        background = rounded(card(), 16)
+                    }
+                    val details = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(0, 0, dp(8), 0)
+                    }
+                    details.addView(text("\${lesson.emoji} \${lesson.subject}", 14f,
+                        contrastColor(card()), true))
+                    details.addView(text(value, 12f, mutedColor).apply {
+                        setPadding(0, dp(3), 0, 0)
+                    })
+                    row.addView(details, LinearLayout.LayoutParams(0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                    val toggle = CheckBox(this).apply {
+                        isChecked = done
+                        setOnCheckedChangeListener { _, checked ->
+                            homeworkPrefs.edit().putBoolean("done_$key", checked).apply()
+                            ScheduleWidgetProvider.refresh(this@MainActivity)
+                            render()
+                        }
+                    }
+                    row.addView(toggle)
+                    row.setOnClickListener { editHomework(day, index, lesson.subject, value) }
+                    addCard(page, row, 7)
+                }
+            }
+        }
+
+        page.addView(text("Выполнено: $completed из $total", 13f, mutedColor)
+            .apply { setPadding(0, dp(12), 0, dp(12)) })
+
+        addCard(page, makeButton("＋ Добавить домашнее задание") {
+            chooseHomeworkLesson()
+        })
+        if (total == 0) {
+            addSpace(page, 8)
+            page.addView(text("Пока заданий нет. Добавь первое — оно появится здесь.",
+                14f, mutedColor))
+        }
+    }
+
+    private fun chooseHomeworkLesson() {
+        val options = mutableListOf<Pair<DayOfWeek, Int>>()
+        val labels = mutableListOf<String>()
+        ScheduleData.orderedDays.forEach { day ->
+            ScheduleData.getWeek(this)[day].orEmpty().forEachIndexed { index, lesson ->
+                if (lesson.subject.isNotBlank()) {
+                    options.add(day to index)
+                    labels.add("\${dayName(day)} · \${lesson.subject}")
+                }
+            }
+        }
+        if (options.isEmpty()) {
+            Toast.makeText(this, "Сначала заполни расписание", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(this).setTitle("Выбери урок")
+            .setItems(labels.toTypedArray()) { _, which ->
+                val (day, index) = options[which]
+                val lesson = ScheduleData.getWeek(this)[day].orEmpty()[index]
+                val key = ScheduleData.homeworkKey(day, index)
+                val old = getSharedPreferences("homework", MODE_PRIVATE)
+                    .getString(key, "").orEmpty()
+                editHomework(day, index, lesson.subject, old)
+            }.setNegativeButton("Отмена", null).show()
+    }
+
+    private fun editHomework(day: DayOfWeek, index: Int, subject: String, current: String) {
+        val field = EditText(this).apply {
+            hint = "Что нужно сделать?"
+            setText(current)
+            minLines = 2
+        }
+        AlertDialog.Builder(this).setTitle("\$subject · \${dayName(day)}")
+            .setView(field)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val key = ScheduleData.homeworkKey(day, index)
+                val value = field.text.toString().trim()
+                getSharedPreferences("homework", MODE_PRIVATE).edit()
+                    .putString(key, value)
+                    .putBoolean("done_$key", false)
+                    .apply()
+                ScheduleWidgetProvider.refresh(this)
+                render()
+            }
+            .setNeutralButton("Удалить") { _, _ ->
+                val key = ScheduleData.homeworkKey(day, index)
+                getSharedPreferences("homework", MODE_PRIVATE).edit()
+                    .remove(key).remove("done_$key").apply()
+                ScheduleWidgetProvider.refresh(this)
+                render()
+            }
+            .setNegativeButton("Отмена", null).show()
+    }
+
     // ОФОРМЛЕНИЕ
 
     private fun showAppearance() {
@@ -756,6 +892,30 @@ class MainActivity : Activity() {
 
         page.addView(brightnessBar)
 
+        val opacityLabel = text(
+            "Прозрачность виджета: $widgetOpacity%",
+            14f, contrastColor(bg()), true
+        ).apply { setPadding(0, dp(16), 0, dp(5)) }
+        page.addView(opacityLabel)
+
+        val opacityBar = SeekBar(this).apply {
+            max = 80
+            progress = widgetOpacity - 20
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (!fromUser) return
+                    widgetOpacity = progress + 20
+                    opacityLabel.text = "Прозрачность виджета: $widgetOpacity%"
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                    saveTheme()
+                    render()
+                }
+            })
+        }
+        page.addView(opacityBar)
+
         val radiusLabel = text(
             "Скругление углов: $cornerRadius",
             14f,
@@ -802,6 +962,7 @@ class MainActivity : Activity() {
                 accentColor = Color.rgb(174, 187, 208)
                 brightness = 100
                 cornerRadius = 18
+                widgetOpacity = 100
                 saveTheme()
                 render()
             }
