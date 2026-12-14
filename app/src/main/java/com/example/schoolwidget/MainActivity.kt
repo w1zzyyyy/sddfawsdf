@@ -231,7 +231,6 @@ class MainActivity : Activity() {
             1 -> showSchedule()
             2 -> showHomework()
             3 -> showAppearance()
-            4 -> showTelegram()
         }
 
         renderNavigation()
@@ -240,8 +239,8 @@ class MainActivity : Activity() {
     private fun renderNavigation() {
         navigation.removeAllViews()
 
-        val icons = listOf("⌂", "▦", "✓", "◉", "✈")
-        val names = listOf("Главная", "Расписание", "ДЗ", "Оформление", "ТГК")
+        val icons = listOf("⌂", "▦", "✓", "◉")
+        val names = listOf("Главная", "Расписание", "ДЗ", "Оформление")
 
         names.forEachIndexed { index, name ->
             val selected = selectedTab == index
@@ -398,6 +397,43 @@ class MainActivity : Activity() {
             )
         )
 
+        val telegramCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(15), dp(16), dp(15))
+            background = rounded(card(), 20)
+        }
+        telegramCard.addView(
+            text("✈  Telegram-канал School Widget", 15f, contrastColor(card()), true).apply {
+                gravity = Gravity.CENTER
+                isClickable = true
+                setOnClickListener { openTelegramChannel() }
+            }
+        )
+        telegramCard.addView(
+            text("Открыть канал", 13f, accent(), true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(7), 0, dp(2))
+                isClickable = true
+                setOnClickListener { openTelegramChannel() }
+            }
+        )
+        telegramCard.addView(
+            text("ПО ВОПРОСАМ ОБРАЩАТЬСЯ В ТЕЛЕГРАММ", 11f, mutedColor, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(10), 0, dp(3))
+            }
+        )
+        telegramCard.addView(
+            text("@Scho0lWidget", 14f, accent(), true).apply {
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { openSupportTelegram() }
+            }
+        )
+        addCard(page, telegramCard, 8)
+
         page.addView(
             stage(
                 text(
@@ -422,60 +458,6 @@ class MainActivity : Activity() {
                     .start()
             }
         }
-    }
-
-    // TELEGRAM
-
-    private fun showTelegram() {
-        page.addView(text("ТГК", 27f, contrastColor(bg()), true))
-        page.addView(
-            text("Наш Telegram-канал School Widget", 14f, mutedColor).apply {
-                setPadding(0, dp(7), 0, dp(22))
-            }
-        )
-
-        val channelCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(22), dp(28), dp(22), dp(28))
-            background = rounded(card(), 24)
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { openTelegramChannel() }
-        }
-        channelCard.addView(text("✈", 54f, accent(), true).apply {
-            gravity = Gravity.CENTER
-        })
-        channelCard.addView(text("Перейти в Telegram", 17f, contrastColor(card()), true).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(12), 0, dp(6))
-        })
-        channelCard.addView(text("Нажми на самолётик, чтобы открыть канал", 12f, mutedColor).apply {
-            gravity = Gravity.CENTER
-        })
-        addCard(page, channelCard, 14)
-
-        addCard(page, makeButton("✈  Открыть Telegram-канал", accent(), contrastColor(accent())) {
-            openTelegramChannel()
-        }, 20)
-
-        page.addView(
-            text("ПО ВОПРОСАМ ОБРАЩАТЬСЯ В ТЕЛЕГРАММ", 12f, mutedColor, true).apply {
-                gravity = Gravity.CENTER
-                setPadding(0, dp(12), 0, dp(5))
-            }
-        )
-        page.addView(
-            text("@Scho0lWidget", 15f, accent(), true).apply {
-                gravity = Gravity.CENTER
-                setPadding(0, dp(2), 0, dp(18))
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    openSupportTelegram()
-                }
-            }
-        )
     }
 
     private fun openSupportTelegram() {
