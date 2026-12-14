@@ -656,10 +656,15 @@ class MainActivity : Activity() {
 
         val presets = listOf(
             Triple("Графит", Color.rgb(23, 28, 37), Color.rgb(37, 46, 59)),
+            Triple("Чёрно-фиолетовая", Color.rgb(15, 10, 25), Color.rgb(39, 25, 59)),
             Triple("Лес", Color.rgb(35, 43, 31), Color.rgb(65, 77, 52)),
             Triple("Океан", Color.rgb(18, 35, 49), Color.rgb(34, 61, 78)),
             Triple("Светлая", Color.rgb(230, 234, 239), Color.rgb(250, 250, 250)),
-            Triple("Бордовая", Color.rgb(48, 25, 34), Color.rgb(76, 43, 54))
+            Triple("Бордовая", Color.rgb(48, 25, 34), Color.rgb(76, 43, 54)),
+            Triple("Закат", Color.rgb(48, 25, 24), Color.rgb(91, 48, 39)),
+            Triple("Мятная", Color.rgb(20, 42, 40), Color.rgb(39, 76, 69)),
+            Triple("Розовая", Color.rgb(46, 25, 39), Color.rgb(82, 47, 68)),
+            Triple("Песочная", Color.rgb(48, 40, 29), Color.rgb(83, 69, 49))
         )
 
         presets.forEach { preset ->
@@ -673,10 +678,15 @@ class MainActivity : Activity() {
                     backgroundColor = preset.second
                     cardColor = preset.third
                     accentColor = when (preset.first) {
+                        "Чёрно-фиолетовая" -> Color.rgb(190, 145, 255)
                         "Лес" -> Color.rgb(197, 212, 168)
                         "Океан" -> Color.rgb(142, 200, 230)
                         "Светлая" -> Color.rgb(75, 96, 130)
                         "Бордовая" -> Color.rgb(231, 179, 196)
+                        "Закат" -> Color.rgb(255, 174, 125)
+                        "Мятная" -> Color.rgb(142, 224, 196)
+                        "Розовая" -> Color.rgb(245, 165, 205)
+                        "Песочная" -> Color.rgb(226, 198, 145)
                         else -> Color.rgb(174, 187, 208)
                     }
                     brightness = 100
