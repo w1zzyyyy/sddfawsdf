@@ -54,6 +54,7 @@ class MainActivity : Activity() {
     private lateinit var navigation: LinearLayout
     private lateinit var scrollContainer: ScrollView
     private var savedScrollY = 0
+    private var animateNextRender = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -517,7 +518,16 @@ class MainActivity : Activity() {
         )
 
         setContentView(root)
-        scrollContainer.post { scrollContainer.scrollTo(0, savedScrollY) }
+        if (savedScrollY > 0) {
+            page.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
+                override fun onGlobalLayout() {
+                    if (page.viewTreeObserver.isAlive) {
+                        page.viewTreeObserver.removeOnGlobalLayoutListener(this)
+                    }
+                    scrollContainer.scrollTo(0, savedScrollY)
+                }
+            })
+        }
 
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -548,7 +558,8 @@ class MainActivity : Activity() {
             3 -> showAppearance()
         }
 
-        if (selectedTab != 0) animatePageContent()
+        if (animateNextRender && selectedTab != 0) animatePageContent()
+        animateNextRender = false
         renderNavigation()
     }
 
@@ -591,6 +602,7 @@ class MainActivity : Activity() {
                 setPadding(dp(3), dp(3), dp(3), dp(3))
                 setOnClickListener {
                     selectedTab = index
+                    animateNextRender = true
                     render()
                 }
             }
@@ -717,6 +729,7 @@ class MainActivity : Activity() {
             stage(
                 makeButton("Продолжить →") {
                     selectedTab = 1
+                    animateNextRender = true
                     render()
                 }
             ),
